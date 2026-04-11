@@ -6,6 +6,7 @@ import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import firebase_admin
 from firebase_admin import credentials, firestore
+from google.cloud import firestore as google_firestore
 from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 
@@ -250,15 +251,29 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang = data.get('lang', 'en')
     code = gen_code()
 
-    db.collection('codes').document(target_id).set({'name': name, 'code': code, 'gender': gender, 'lang': lang, 'user_id': target_id})
-    db.collection('sitecodes').document(name).set({'code': code, 'gender': gender, 'user_id': target_id})
+    # 1. Save user code
+    db.collection('codes').document(target_id).set({
+        'name': name, 'code': code, 'gender': gender, 'lang': lang, 'user_id': target_id
+    })
+    
+    # 2. Save site data with name field
+    db.collection('sitecodes').document(name).set({
+        'code': code, 'gender': gender, 'user_id': target_id, 'name': name
+    })
+    
+    # 3. Add name to config/names list automatically
+    db.collection('config').document('names').set({
+        'list': google_firestore.ArrayUnion([name])
+    }, merge=True)
+
+    # 4. Cleanup pending
     db.collection('pending').document(target_id).delete()
 
     await context.bot.send_message(
         chat_id=int(target_id),
         text=TEXTS[lang]['approved'].format(name=name, code=code)
     )
-    await update.message.reply_text(name + " approved. Code sent.")
+    await update.message.reply_text(f"{name} approved and added to site list.")
 
 async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id_str = str(update.effective_user.id)
