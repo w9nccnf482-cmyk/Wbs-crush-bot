@@ -2,10 +2,12 @@ import os
 import random
 import string
 import json
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 import firebase_admin
 from firebase_admin import credentials, firestore
-from telegram import Update
-from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
+from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove
+from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 
@@ -15,41 +17,204 @@ cred = credentials.Certificate(cred_dict)
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 
-ASK_NAME = 1
+CHOOSE_LANG, SHOW_DISCLAIMER, ASK_NAME, ASK_GENDER = range(4)
+
+TEXTS = {
+    "en": {
+        "welcome": "Welcome to WBS CRUSH!\n\nPlease read the disclaimer before continuing:",
+        "disclaimer": (
+            "DISCLAIMER\n\n"
+            "This is an anonymous platform for fun.\n"
+            "- Do not use real names in confessions\n"
+            "- Be respectful\n"
+            "- Your identity is protected\n"
+            "- Admin can remove inappropriate content\n\n"
+            "Do you agree?"
+        ),
+        "agree": "I Agree",
+        "disagree": "I Disagree",
+        "ask_name": "Please enter your name as it appears in the college:",
+        "ask_gender": "What is your gender?",
+        "male": "Male",
+        "female": "Female",
+        "submitted": "Request submitted!\n\nName: {name}\nGender: {gender}\n\nWait for admin approval. You will receive your code soon.",
+        "already": "Already registered!\n\nName: {name}\nCode: {code}\n\nUse this code on the website.",
+        "approved": "Approved!\n\nName: {name}\nCode: {code}\n\nGo to the website, enter your name and this code.",
+        "rejected": "Sorry, your request was not approved.",
+        "disagreed": "You must agree to the disclaimer to use this service.",
+        "access_denied": "Access denied.",
+        "no_pending": "No pending requests.",
+        "not_found": "Request not found.",
+        "admin_set": "You are now the admin!",
+        "admin_exists": "Admin already set.",
+        "not_registered": "Not registered yet. Use /start",
+    },
+    "de": {
+        "welcome": "Willkommen bei WBS CRUSH!\n\nBitte lese den Haftungsausschluss, bevor du fortfährst:",
+        "disclaimer": (
+            "HAFTUNGSAUSSCHLUSS\n\n"
+            "Dies ist eine anonyme Plattform zum Spaß.\n"
+            "- Verwende keine echten Namen in Geständnissen\n"
+            "- Sei respektvoll\n"
+            "- Deine Identität ist geschützt\n"
+            "- Admin kann unangemessene Inhalte entfernen\n\n"
+            "Bist du einverstanden?"
+        ),
+        "agree": "Zustimmen",
+        "disagree": "Ablehnen",
+        "ask_name": "Bitte gib deinen Namen ein, wie er in der Hochschule erscheint:",
+        "ask_gender": "Was ist dein Geschlecht?",
+        "male": "Männlich",
+        "female": "Weiblich",
+        "submitted": "Anfrage eingereicht!\n\nName: {name}\nGeschlecht: {gender}\n\nWarte auf die Genehmigung des Admins.",
+        "already": "Bereits registriert!\n\nName: {name}\nCode: {code}\n\nVerwende diesen Code auf der Website.",
+        "approved": "Genehmigt!\n\nName: {name}\nCode: {code}\n\nGehe zur Website und gib deinen Namen und Code ein.",
+        "rejected": "Leider wurde deine Anfrage nicht genehmigt.",
+        "disagreed": "Du musst dem Haftungsausschluss zustimmen.",
+        "access_denied": "Zugriff verweigert.",
+        "no_pending": "Keine ausstehenden Anfragen.",
+        "not_found": "Anfrage nicht gefunden.",
+        "admin_set": "Du bist jetzt der Admin!",
+        "admin_exists": "Admin bereits gesetzt.",
+        "not_registered": "Noch nicht registriert. Benutze /start",
+    },
+    "fa": {
+        "welcome": "به WBS CRUSH خوش آمدید!\n\nقبل از ادامه، قوانین را بخوانید:",
+        "disclaimer": (
+            "قوانین\n\n"
+            "این یک پلتفرم ناشناس برای سرگرمی است.\n"
+            "- از اسم واقعی در اعترافات استفاده نکنید\n"
+            "- محترمانه رفتار کنید\n"
+            "- هویت شما محفوظ است\n"
+            "- ادمین می‌تواند محتوای نامناسب را حذف کند\n\n"
+            "آیا موافقید؟"
+        ),
+        "agree": "موافقم",
+        "disagree": "مخالفم",
+        "ask_name": "لطفاً اسمت رو همونطور که توی کالج هست بنویس:",
+        "ask_gender": "جنسیت شما چیست؟",
+        "male": "پسر",
+        "female": "دختر",
+        "submitted": "درخواست ثبت شد!\n\nاسم: {name}\nجنسیت: {gender}\n\nمنتظر تأیید ادمین باش. کدت بهت ارسال میشه.",
+        "already": "قبلاً ثبت‌نام کردی!\n\nاسم: {name}\nکد: {code}\n\nاز این کد توی سایت استفاده کن.",
+        "approved": "تأیید شدی!\n\nاسم: {name}\nکد: {code}\n\nبرو سایت، اسمت رو انتخاب کن و این کد رو بزن.",
+        "rejected": "متأسفانه درخواستت تأیید نشد.",
+        "disagreed": "باید با قوانین موافقت کنی.",
+        "access_denied": "دسترسی ندارید.",
+        "no_pending": "درخواست در انتظار وجود ندارد.",
+        "not_found": "درخواست پیدا نشد.",
+        "admin_set": "شما ادمین شدید!",
+        "admin_exists": "ادمین قبلاً تنظیم شده.",
+        "not_registered": "هنوز ثبت‌نام نکردی. /start بزن",
+    }
+}
 
 def gen_code():
     return ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+
+def get_lang(context):
+    return context.user_data.get('lang', 'en')
+
+def t(context, key, **kwargs):
+    lang = get_lang(context)
+    text = TEXTS[lang].get(key, TEXTS['en'].get(key, key))
+    return text.format(**kwargs) if kwargs else text
+
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+    def log_message(self, format, *args):
+        pass
+
+def run_health_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthHandler)
+    server.serve_forever()
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = str(update.effective_user.id)
     existing = db.collection('codes').document(user_id).get()
     if existing.exists:
         data = existing.to_dict()
+        lang = data.get('lang', 'en')
+        context.user_data['lang'] = lang
         await update.message.reply_text(
-            "You are already registered!\n\nName: " + data['name'] + "\nYour code: " + data['code'] + "\n\nUse this code on the website."
+            TEXTS[lang]['already'].format(name=data['name'], code=data['code'])
         )
         return ConversationHandler.END
-    await update.message.reply_text("Welcome to WBS CRUSH!\n\nPlease enter your name as it appears in the college:")
-    return ASK_NAME
+
+    keyboard = [["English", "Deutsch", "فارسی"]]
+    reply_markup = ReplyKeyboardMarkup(keyboard, one_time_keyboard=True, resize_keyboard=True)
+    await update.message.reply_text("Please choose your language:\nSprache wählen:\nزبان را انتخاب کنید:", reply_markup=reply_markup)
+    return CHOOSE_LANG
+
+async def choose_lang(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    choice = update.message.text
+    if choice == "Deutsch":
+        context.user_data['lang'] = 'de'
+    elif choice == "فارسی":
+        context.user_data['lang'] = 'fa'
+    else:
+        context.user_data['lang'] = 'en'
+
+    keyboard = [[t(context, 'agree'), t(context, 'disagree')]]
+    reply_markup = ReplyKeyboardMarkup(keyboard, one_time_keyboard=True, resize_keyboard=True)
+    await update.message.reply_text(t(context, 'welcome'), reply_markup=ReplyKeyboardRemove())
+    await update.message.reply_text(t(context, 'disclaimer'), reply_markup=reply_markup)
+    return SHOW_DISCLAIMER
+
+async def show_disclaimer(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    lang = get_lang(context)
+    agree_text = TEXTS[lang]['agree']
+    if update.message.text == agree_text:
+        await update.message.reply_text(t(context, 'ask_name'), reply_markup=ReplyKeyboardRemove())
+        return ASK_NAME
+    else:
+        await update.message.reply_text(t(context, 'disagreed'), reply_markup=ReplyKeyboardRemove())
+        return ConversationHandler.END
 
 async def ask_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    name = update.message.text.strip()
+    context.user_data['name'] = update.message.text.strip()
+    lang = get_lang(context)
+    keyboard = [[TEXTS[lang]['male'], TEXTS[lang]['female']]]
+    reply_markup = ReplyKeyboardMarkup(keyboard, one_time_keyboard=True, resize_keyboard=True)
+    await update.message.reply_text(t(context, 'ask_gender'), reply_markup=reply_markup)
+    return ASK_GENDER
+
+async def ask_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    name = context.user_data.get('name', '')
+    gender_text = update.message.text.strip()
+    lang = get_lang(context)
     user_id = str(update.effective_user.id)
+
+    if gender_text in [TEXTS[lang]['female'], TEXTS['en']['female'], TEXTS['de']['female'], "دختر"]:
+        gender = 'female'
+    else:
+        gender = 'male'
 
     existing = db.collection('codes').document(user_id).get()
     if existing.exists:
         data = existing.to_dict()
-        await update.message.reply_text("Already registered!\nName: " + data['name'] + "\nCode: " + data['code'])
+        await update.message.reply_text(
+            TEXTS[lang]['already'].format(name=data['name'], code=data['code']),
+            reply_markup=ReplyKeyboardRemove()
+        )
         return ConversationHandler.END
 
     db.collection('pending').document(user_id).set({
         'name': name,
+        'gender': gender,
+        'lang': lang,
         'user_id': user_id,
         'telegram_username': update.effective_user.username or '',
-        'status': 'pending'
     })
 
-    await update.message.reply_text("Request submitted!\n\nName: " + name + "\n\nPlease wait for admin approval. You will receive your code soon.")
+    await update.message.reply_text(
+        t(context, 'submitted', name=name, gender=gender_text),
+        reply_markup=ReplyKeyboardRemove()
+    )
 
     admin_doc = db.collection('config').document('admin').get()
     if admin_doc.exists:
@@ -57,7 +222,7 @@ async def ask_name(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if admin_id:
             await context.bot.send_message(
                 chat_id=admin_id,
-                text="New request:\n\nName: " + name + "\nID: " + user_id + "\nUsername: @" + (update.effective_user.username or 'none') + "\n\nApprove: /approve " + user_id + "\nReject: /reject " + user_id
+                text="New request:\n\nName: " + name + "\nGender: " + gender + "\nID: " + user_id + "\nUsername: @" + (update.effective_user.username or 'none') + "\n\nApprove: /approve " + user_id + "\nReject: /reject " + user_id
             )
 
     return ConversationHandler.END
@@ -81,17 +246,19 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     data = pending.to_dict()
     name = data['name']
+    gender = data.get('gender', 'male')
+    lang = data.get('lang', 'en')
     code = gen_code()
 
-    db.collection('codes').document(target_id).set({'name': name, 'code': code, 'user_id': target_id})
-    db.collection('sitecodes').document(name).set({'code': code, 'user_id': target_id})
+    db.collection('codes').document(target_id).set({'name': name, 'code': code, 'gender': gender, 'lang': lang, 'user_id': target_id})
+    db.collection('sitecodes').document(name).set({'code': code, 'gender': gender, 'user_id': target_id})
     db.collection('pending').document(target_id).delete()
 
     await context.bot.send_message(
         chat_id=int(target_id),
-        text="Approved!\n\nName: " + name + "\nYour code: " + code + "\n\nGo to the website, select your name, and enter this code. Do not share your code!"
+        text=TEXTS[lang]['approved'].format(name=name, code=code)
     )
-    await update.message.reply_text(name + " approved and code sent.")
+    await update.message.reply_text(name + " approved. Code sent.")
 
 async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id_str = str(update.effective_user.id)
@@ -111,8 +278,9 @@ async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     data = pending.to_dict()
+    lang = data.get('lang', 'en')
     db.collection('pending').document(target_id).delete()
-    await context.bot.send_message(chat_id=int(target_id), text="Sorry, your request was not approved.")
+    await context.bot.send_message(chat_id=int(target_id), text=TEXTS[lang]['rejected'])
     await update.message.reply_text(data['name'] + " rejected.")
 
 async def pending_list(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -130,7 +298,7 @@ async def pending_list(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = "Pending requests:\n\n"
     for p in pendings:
         d = p.to_dict()
-        text += "- " + d['name'] + " (ID: " + d['user_id'] + ")\n  /approve " + d['user_id'] + "\n\n"
+        text += "- " + d['name'] + " (" + d.get('gender','?') + ") ID: " + d['user_id'] + "\n  /approve " + d['user_id'] + "\n\n"
     await update.message.reply_text(text)
 
 async def setup_admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -147,19 +315,28 @@ async def mycode(update: Update, context: ContextTypes.DEFAULT_TYPE):
     doc = db.collection('codes').document(user_id_str).get()
     if doc.exists:
         d = doc.to_dict()
-        await update.message.reply_text("Your info:\n\nName: " + d['name'] + "\nCode: " + d['code'])
+        lang = d.get('lang', 'en')
+        await update.message.reply_text(TEXTS[lang]['already'].format(name=d['name'], code=d['code']))
     else:
         await update.message.reply_text("Not registered yet. Use /start")
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("Cancelled.")
+    await update.message.reply_text("Cancelled.", reply_markup=ReplyKeyboardRemove())
     return ConversationHandler.END
 
 if __name__ == '__main__':
-    app = ApplicationBuilder().token(BOT_TOKEN).build()
+    t_thread = threading.Thread(target=run_health_server, daemon=True)
+    t_thread.start()
+
+    app = Application.builder().token(BOT_TOKEN).build()
     conv = ConversationHandler(
         entry_points=[CommandHandler('start', start)],
-        states={ASK_NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, ask_name)]},
+        states={
+            CHOOSE_LANG: [MessageHandler(filters.TEXT & ~filters.COMMAND, choose_lang)],
+            SHOW_DISCLAIMER: [MessageHandler(filters.TEXT & ~filters.COMMAND, show_disclaimer)],
+            ASK_NAME: [MessageHandler(filters.TEXT & ~filters.COMMAND, ask_name)],
+            ASK_GENDER: [MessageHandler(filters.TEXT & ~filters.COMMAND, ask_gender)],
+        },
         fallbacks=[CommandHandler('cancel', cancel)]
     )
     app.add_handler(conv)
