@@ -26,21 +26,27 @@ TEXTS = {
         "disclaimer": (
             "DISCLAIMER\n\n"
             "This is an anonymous platform for fun.\n"
-            "- Do not use real names in confessions\n"
             "- Be respectful\n"
             "- Your identity is protected\n"
+             "- Do not use real names in confessions\n"
             "- Admin can remove inappropriate content\n\n"
             "Do you agree?"
         ),
         "agree": "I Agree",
         "disagree": "I Disagree",
-        "ask_name": "Please enter your name as it appears in the college:",
+        "ask_name": "Please enter your full name in english as it appears in the college:",
         "ask_gender": "What is your gender?",
         "male": "Male",
         "female": "Female",
         "submitted": "Request submitted!\n\nName: {name}\nGender: {gender}\n\nWait for admin approval. You will receive your code soon.",
-        "already": "Already registered!\n\nName: {name}\nCode: {code}\n\nUse this code on the website.",
-        "approved": "Approved!\n\nName: {name}\nCode: {code}\n\nGo to the website, enter your name and this code.",
+        "already": "Already registered!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:**\n"
+    "https://wbscrush.netlify.app\n\n"
+    "👉 *You can also use the 'Website' button below.*\n\n"
+    "⚠️ **Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.**",
+        "approved": "Approved!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:**\n"
+    "https://wbscrush.netlify.app\n\n"
+    "👉 *You can also use the 'Website' button below.*\n\n"
+    "⚠️ **Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.**",
         "rejected": "Sorry, your request was not approved.",
         "disagreed": "You must agree to the disclaimer to use this service.",
         "access_denied": "Access denied.",
@@ -55,21 +61,27 @@ TEXTS = {
         "disclaimer": (
             "HAFTUNGSAUSSCHLUSS\n\n"
             "Dies ist eine anonyme Plattform zum Spaß.\n"
-            "- Verwende keine echten Namen in Geständnissen\n"
             "- Sei respektvoll\n"
             "- Deine Identität ist geschützt\n"
+             "- Verwende keine echten Namen in Geständnissen\n"
             "- Admin kann unangemessene Inhalte entfernen\n\n"
             "Bist du einverstanden?"
         ),
         "agree": "Zustimmen",
         "disagree": "Ablehnen",
-        "ask_name": "Bitte gib deinen Namen ein, wie er in der Hochschule erscheint:",
+        "ask_name": "Bitte gib deinen vollständigen Namen auf english ein, wie er in der Hochschule erscheint:",
         "ask_gender": "Was ist dein Geschlecht?",
         "male": "Männlich",
         "female": "Weiblich",
         "submitted": "Anfrage eingereicht!\n\nName: {name}\nGeschlecht: {gender}\n\nWarte auf die Genehmigung des Admins.",
-        "already": "Bereits registriert!\n\nName: {name}\nCode: {code}\n\nVerwende diesen Code auf der Website.",
-        "approved": "Genehmigt!\n\nName: {name}\nCode: {code}\n\nGehe zur Website und gib deinen Namen und Code ein.",
+        "already": "Bereits registriert!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:**\n"
+    "https://wbscrush.netlify.app\n\n"
+    "👉 *Sie können auch den 'Website'-Button unten verwenden.*\n\n"
+    "⚠️ **Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.**",
+        "approved": "Genehmigt!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:**\n"
+    "https://wbscrush.netlify.app\n\n"
+    "👉 *Sie können auch den 'Website'-Button unten verwenden.*\n\n"
+    "⚠️ **Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.**",
         "rejected": "Leider wurde deine Anfrage nicht genehmigt.",
         "disagreed": "Du musst dem Haftungsausschluss zustimmen.",
         "access_denied": "Zugriff verweigert.",
@@ -84,21 +96,27 @@ TEXTS = {
         "disclaimer": (
             "قوانین\n\n"
             "این یک پلتفرم ناشناس برای سرگرمی است.\n"
-            "- از اسم واقعی در اعترافات استفاده نکنید\n"
             "- محترمانه رفتار کنید\n"
             "- هویت شما محفوظ است\n"
+            "- از اسم واقعی در اعترافات استفاده نکنید\n"
             "- ادمین می‌تواند محتوای نامناسب را حذف کند\n\n"
             "آیا موافقید؟"
         ),
         "agree": "موافقم",
         "disagree": "مخالفم",
-        "ask_name": "لطفاً اسمت رو همونطور که توی کالج هست بنویس:",
+        "ask_name": "لطفاً اسم کاملت رو به انگلیسی همونطور که توی کالج هست بنویس:",
         "ask_gender": "جنسیت شما چیست؟",
         "male": "پسر",
         "female": "دختر",
         "submitted": "درخواست ثبت شد!\n\nاسم: {name}\nجنسیت: {gender}\n\nمنتظر تأیید ادمین باش. کدت بهت ارسال میشه.",
-        "already": "قبلاً ثبت‌نام کردی!\n\nاسم: {name}\nکد: {code}\n\nاز این کد توی سایت استفاده کن.",
-        "approved": "تأیید شدی!\n\nاسم: {name}\nکد: {code}\n\nبرو سایت، اسمت رو انتخاب کن و این کد رو بزن.",
+        "already": "قبلاً ثبت‌نام کردی!\n\nاسم: {name}\nکد: {code}\n\n**اکنون برای پیدا کردن کراش خود به وب‌سایت بروید:**\n"
+    "https://wbscrush.netlify.app\n\n"
+    "👉 *همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.*\n\n"
+    "⚠️ **به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.**",
+        "approved": "تأیید شدی!\n\nاسم: {name}\nکد: {code}\n\n**اکنون برای پیدا کردن کراش خود به وب‌سایت بروید:**\n"
+    "https://wbscrush.netlify.app\n\n"
+    "👉 *همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.*\n\n"
+    "⚠️ **به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.**",
         "rejected": "متأسفانه درخواستت تأیید نشد.",
         "disagreed": "باید با قوانین موافقت کنی.",
         "access_denied": "دسترسی ندارید.",
