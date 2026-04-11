@@ -39,14 +39,14 @@ TEXTS = {
         "male": "Male",
         "female": "Female",
         "submitted": "Request submitted!\n\nName: {name}\nGender: {gender}\n\nWait for admin approval. You will receive your code soon.",
-        "already": "Already registered!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:**\n"
+        "already": "Already registered!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:\n"
     "https://wbscrush.netlify.app\n\n"
-    "👉 *You can also use the 'Website' button below.*\n\n"
-    "⚠️ **Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.**",
-        "approved": "Approved!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:**\n"
+    "👉 You can also use the 'Website' button below.\n\n"
+    "⚠️ Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.",
+        "approved": "Approved!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:\n"
     "https://wbscrush.netlify.app\n\n"
-    "👉 *You can also use the 'Website' button below.*\n\n"
-    "⚠️ **Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.**",
+    "👉 You can also use the 'Website' button below.\n\n"
+    "⚠️ Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.",
         "rejected": "Sorry, your request was not approved.",
         "disagreed": "You must agree to the disclaimer to use this service.",
         "access_denied": "Access denied.",
@@ -74,14 +74,14 @@ TEXTS = {
         "male": "Männlich",
         "female": "Weiblich",
         "submitted": "Anfrage eingereicht!\n\nName: {name}\nGeschlecht: {gender}\n\nWarte auf die Genehmigung des Admins.",
-        "already": "Bereits registriert!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:**\n"
+        "already": "Bereits registriert!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:\n"
     "https://wbscrush.netlify.app\n\n"
-    "👉 *Sie können auch den 'Website'-Button unten verwenden.*\n\n"
-    "⚠️ **Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.**",
-        "approved": "Genehmigt!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:**\n"
+    "👉 Sie können auch den 'Website'-Button unten verwenden.\n\n"
+    "⚠️ Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.",
+        "approved": "Genehmigt!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:\n"
     "https://wbscrush.netlify.app\n\n"
-    "👉 *Sie können auch den 'Website'-Button unten verwenden.*\n\n"
-    "⚠️ **Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.**",
+    "👉 Sie können auch den 'Website'-Button unten verwenden.\n\n"
+    "⚠️ Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.",
         "rejected": "Leider wurde deine Anfrage nicht genehmigt.",
         "disagreed": "Du musst dem Haftungsausschluss zustimmen.",
         "access_denied": "Zugriff verweigert.",
@@ -109,14 +109,14 @@ TEXTS = {
         "male": "پسر",
         "female": "دختر",
         "submitted": "درخواست ثبت شد!\n\nاسم: {name}\nجنسیت: {gender}\n\nمنتظر تأیید ادمین باش. کدت بهت ارسال میشه.",
-        "already": "قبلاً ثبت‌نام کردی!\n\nاسم: {name}\nکد: {code}\n\n**اکنون برای پیدا کردن کراش خود به وب‌سایت بروید:**\n"
+        "already": "قبلاً ثبت‌نام کردی!\n\nاسم: {name}\nکد: {code}\n\nاکنون برای پیدا کردن کراش خود به وب‌سایت بروید:\n"
     "https://wbscrush.netlify.app\n\n"
-    "👉 *همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.*\n\n"
-    "⚠️ **به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.**",
-        "approved": "تأیید شدی!\n\nاسم: {name}\nکد: {code}\n\n**اکنون برای پیدا کردن کراش خود به وب‌سایت بروید:**\n"
+    "👉همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.\n\n"
+    "⚠️ به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.",
+        "approved": "تأیید شدی!\n\nاسم: {name}\nکد: {code}\n\nاکنون برای پیدا کردن کراش خود به وب‌سایت بروید:\n"
     "https://wbscrush.netlify.app\n\n"
-    "👉 *همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.*\n\n"
-    "⚠️ **به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.**",
+    "👉 همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.\n\n"
+    "⚠️ به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.",
         "rejected": "متأسفانه درخواستت تأیید نشد.",
         "disagreed": "باید با قوانین موافقت کنی.",
         "access_denied": "دسترسی ندارید.",
