@@ -4,18 +4,23 @@ import string
 import json
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
 import firebase_admin
 from firebase_admin import credentials, firestore, firestore as fs
 from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
+MATCH_SECRET = os.environ.get("MATCH_SECRET", "wbs_match_2024")
 
 cred_json = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS_JSON")
 cred_dict = json.loads(cred_json)
 cred = credentials.Certificate(cred_dict)
 firebase_admin.initialize_app(cred)
 db = firestore.client()
+
+# Global bot reference for use in HTTP handler
+bot_app = None
 
 CHOOSE_LANG, SHOW_DISCLAIMER, ASK_NAME, ASK_GENDER = range(4)
 
@@ -36,9 +41,9 @@ TEXTS = {
             "Please make sure your Telegram profile has:\n"
             "• Your real first and last name\n"
             "• A clear profile photo\n\n"
-            "⚠️ The admin may send you a message to verify your identity. This is only to confirm you are who you say you are.\n\n"
+            "⚠️ The admin may send you a message to verify your identity.\n\n"
             "📌 RULES:\n"
-            "• Be respectful\n"
+            "• Be respectful — no drama please\n"
             "• Do not use real names in confessions\n"
             "• Admin can remove inappropriate content\n\n"
             "Do you agree to continue?"
@@ -102,24 +107,23 @@ TEXTS = {
             "🔒 DEINE PRIVATSPHÄRE:\n"
             "✅ Alles ist vollständig vertraulich\n"
             "✅ Niemand erfährt, auf wen du einen Crush hast\n"
-            "✅ Das Einzige, was auf der Website sichtbar ist, ist dein Name — nur zur Bestätigung, dass du registriert bist\n"
+            "✅ Das Einzige, was auf der Website sichtbar ist, ist dein Name\n"
             "✅ Dein Crush wird nie verraten, außer es ist gegenseitig\n\n"
             "🛡️ WARUM VERIFIZIEREN WIR IDENTITÄTEN?\n"
-            "Um Identitätsdiebstahl zu verhindern. Ohne Verifizierung könnte jeder unter fremdem Namen registrieren.\n\n"
+            "Um Identitätsdiebstahl zu verhindern.\n\n"
             "📸 FÜR SCHNELLERE GENEHMIGUNG:\n"
-            "Bitte stelle sicher, dass dein Telegram-Profil enthält:\n"
             "• Deinen echten Vor- und Nachnamen\n"
             "• Ein klares Profilfoto\n\n"
             "⚠️ Der Admin kann dir eine Nachricht schicken, um deine Identität zu bestätigen.\n\n"
             "📌 REGELN:\n"
-            "• Sei respektvoll\n"
+            "• Sei respektvoll — kein Drama bitte\n"
             "• Verwende keine echten Namen in Geständnissen\n"
             "• Admin kann unangemessene Inhalte entfernen\n\n"
             "Bist du einverstanden?"
         ),
         "agree": "✅ Zustimmen",
         "disagree": "❌ Ablehnen",
-        "ask_name": "Bitte gib deinen vollständigen Namen auf Englisch ein, genau wie er in der Hochschule erscheint:",
+        "ask_name": "Bitte gib deinen vollständigen Namen auf Englisch ein:",
         "ask_gender": "Was ist dein Geschlecht?",
         "male": "Männlich",
         "female": "Weiblich",
@@ -127,8 +131,7 @@ TEXTS = {
             "✅ Anfrage eingereicht!\n\n"
             "Name: {name}\n"
             "Geschlecht: {gender}\n\n"
-            "⏳ Warte auf die Genehmigung des Admins.\n"
-            "Du erhältst deinen Code sobald er bestätigt wurde.\n\n"
+            "⏳ Warte auf die Genehmigung des Admins.\n\n"
             "💡 Tipp: Stelle sicher, dass dein Telegram-Profil deinen echten Namen und ein Foto hat."
         ),
         "already": (
@@ -137,7 +140,7 @@ TEXTS = {
             "Code: {code}\n\n"
             "👉 Geh auf die Website:\n"
             "https://wbscrush.netlify.app\n\n"
-            "⚠️ Gib deinen Namen GENAU so ein wie oben angegeben (Groß-/Kleinschreibung beachten)."
+            "⚠️ Gib deinen Namen GENAU so ein (Groß-/Kleinschreibung beachten)."
         ),
         "approved": (
             "🎉 Du wurdest genehmigt!\n\n"
@@ -145,7 +148,7 @@ TEXTS = {
             "Code: {code}\n\n"
             "👉 Geh jetzt auf die Website:\n"
             "https://wbscrush.netlify.app\n\n"
-            "⚠️ Gib deinen Namen GENAU so ein wie oben angegeben.\n\n"
+            "⚠️ Gib deinen Namen GENAU so ein.\n\n"
             "🔒 Deine Identität ist vollständig geschützt. Viel Spaß!"
         ),
         "match_notify": (
@@ -176,17 +179,16 @@ TEXTS = {
             "🔒 حریم خصوصی شما:\n"
             "✅ همه چیز کاملاً محرمانه است\n"
             "✅ هیچ‌کس نمی‌فهمد شما روی چه کسی کراش دارید\n"
-            "✅ تنها اطلاعاتی که در سایت نمایش داده می‌شود اسم شماست — فقط برای اثبات ثبت‌نام\n"
+            "✅ تنها اطلاعاتی که در سایت نمایش داده می‌شود اسم شماست\n"
             "✅ کراش شما هرگز فاش نمی‌شود مگر اینکه دوطرفه باشد\n\n"
             "🛡️ چرا هویت‌سنجی لازم است؟\n"
-            "برای جلوگیری از جعل هویت. بدون تأیید، هر کسی می‌تواند با اسم دیگران ثبت‌نام کند.\n\n"
+            "برای جلوگیری از جعل هویت.\n\n"
             "📸 برای تأیید سریع‌تر:\n"
-            "لطفاً مطمئن شوید پروفایل تلگرامتان دارای موارد زیر است:\n"
-            "• نام واقعی\n"
+            "• نام و نام خانوادگی واقعی در پروفایل تلگرام\n"
             "• عکس پروفایل واضح\n\n"
-            "⚠️ ممکن است ادمین برای اثبات هویت به شما پیام بدهد. این فقط برای اطمینان از هویت شماست.\n\n"
+            "⚠️ ممکن است ادمین برای اثبات هویت با شما تماس بگیرد.\n\n"
             "📌 قوانین:\n"
-            "• محترمانه رفتار کنید\n"
+            "• محترمانه رفتار کنید — لطفاً دنبال درام نباشید\n"
             "• از اسم واقعی در اعترافات استفاده نکنید\n"
             "• ادمین می‌تواند محتوای نامناسب را حذف کند\n\n"
             "آیا موافقید؟"
@@ -201,9 +203,8 @@ TEXTS = {
             "✅ درخواست ثبت شد!\n\n"
             "اسم: {name}\n"
             "جنسیت: {gender}\n\n"
-            "⏳ لطفاً منتظر تأیید ادمین باشید.\n"
-            "به محض تأیید، کد شما ارسال می‌شود.\n\n"
-            "💡 نکته: مطمئن شوید پروفایل تلگرامتان نام واقعی و عکس دارد تا تأیید سریع‌تر انجام شود."
+            "⏳ لطفاً منتظر تأیید ادمین باشید.\n\n"
+            "💡 نکته: مطمئن شوید پروفایل تلگرامتان نام واقعی و عکس دارد."
         ),
         "already": (
             "✅ قبلاً ثبت‌نام کرده‌اید!\n\n"
@@ -211,7 +212,7 @@ TEXTS = {
             "کد: {code}\n\n"
             "👉 برای پیدا کردن کراشتان به سایت بروید:\n"
             "https://wbscrush.netlify.app\n\n"
-            "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید (حروف بزرگ و کوچک مهم است)."
+            "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید."
         ),
         "approved": (
             "🎉 تأیید شدید!\n\n"
@@ -255,11 +256,121 @@ def t(context, key, **kwargs):
     text = TEXTS[lang].get(key, TEXTS['en'].get(key, key))
     return text.format(**kwargs) if kwargs else text
 
+async def send_match_notifications(from_name, to_name):
+    """Send match notifications to both users via Telegram."""
+    try:
+        from_data = db.collection('sitecodes').document(from_name).get()
+        to_data = db.collection('sitecodes').document(to_name).get()
+
+        if not from_data.exists or not to_data.exists:
+            return
+
+        from_d = from_data.to_dict()
+        to_d = to_data.to_dict()
+
+        from_user_id = from_d.get('user_id')
+        to_user_id = to_d.get('user_id')
+        from_username = from_d.get('telegram_username', '')
+        to_username = to_d.get('telegram_username', '')
+
+        # Get languages
+        from_lang = 'en'
+        to_lang = 'en'
+        if from_user_id:
+            doc = db.collection('codes').document(from_user_id).get()
+            if doc.exists:
+                from_lang = doc.to_dict().get('lang', 'en')
+        if to_user_id:
+            doc = db.collection('codes').document(to_user_id).get()
+            if doc.exists:
+                to_lang = doc.to_dict().get('lang', 'en')
+
+        global bot_app
+        if not bot_app:
+            return
+
+        # Notify from_user about to_user
+        if from_user_id:
+            if to_username:
+                msg = TEXTS[from_lang]['match_notify'].format(
+                    other_name=to_name, other_username=to_username
+                )
+            else:
+                msg = TEXTS[from_lang]['match_no_username'].format(other_name=to_name)
+            try:
+                await bot_app.bot.send_message(chat_id=int(from_user_id), text=msg)
+            except Exception:
+                pass
+
+        # Notify to_user about from_user
+        if to_user_id:
+            if from_username:
+                msg = TEXTS[to_lang]['match_notify'].format(
+                    other_name=from_name, other_username=from_username
+                )
+            else:
+                msg = TEXTS[to_lang]['match_no_username'].format(other_name=from_name)
+            try:
+                await bot_app.bot.send_message(chat_id=int(to_user_id), text=msg)
+            except Exception:
+                pass
+
+    except Exception as e:
+        print(f"Match notification error: {e}")
+
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Access-Control-Allow-Origin', '*')
         self.end_headers()
-        self.wfile.write(b"OK")
+        self.wfile.write(b'{"status":"ok"}')
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        if parsed.path == '/match':
+            content_length = int(self.headers.get('Content-Length', 0))
+            body = self.rfile.read(content_length)
+            try:
+                data = json.loads(body)
+                secret = data.get('secret', '')
+                from_name = data.get('from_name', '')
+                to_name = data.get('to_name', '')
+
+                if secret != MATCH_SECRET:
+                    self.send_response(403)
+                    self.send_header('Access-Control-Allow-Origin', '*')
+                    self.end_headers()
+                    self.wfile.write(b'{"error":"forbidden"}')
+                    return
+
+                if from_name and to_name:
+                    import asyncio
+                    loop = asyncio.new_event_loop()
+                    loop.run_until_complete(send_match_notifications(from_name, to_name))
+                    loop.close()
+
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(b'{"status":"sent"}')
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(b'{"error":"server error"}')
+        else:
+            self.send_response(404)
+            self.end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'POST, GET, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.end_headers()
+
     def log_message(self, format, *args):
         pass
 
@@ -345,9 +456,7 @@ async def ask_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return ConversationHandler.END
 
     db.collection('pending').document(user_id).set({
-        'name': name,
-        'gender': gender,
-        'lang': lang,
+        'name': name, 'gender': gender, 'lang': lang,
         'user_id': user_id,
         'telegram_username': update.effective_user.username or '',
         'telegram_id': user_id,
@@ -421,7 +530,7 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
         text=TEXTS[lang]['approved'].format(name=name, code=code),
         reply_markup=keyboard
     )
-    await update.message.reply_text(f"✅ {name} approved and added to site list.")
+    await update.message.reply_text(f"✅ {name} approved.")
 
 async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id_str = str(update.effective_user.id)
@@ -487,64 +596,6 @@ async def mycode(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text("Not registered yet. Use /start")
 
-async def notify_match(bot, user_id, other_name, other_username, user_lang):
-    """Send match notification to a user."""
-    try:
-        if other_username:
-            msg = TEXTS[user_lang]['match_notify'].format(
-                other_name=other_name,
-                other_username=other_username
-            )
-        else:
-            msg = TEXTS[user_lang]['match_no_username'].format(other_name=other_name)
-        await bot.send_message(chat_id=int(user_id), text=msg)
-    except Exception:
-        pass
-
-async def check_and_notify_match(bot, from_name, to_name):
-    """Check if there's a mutual crush and notify both parties."""
-    try:
-        crush_snap = db.collection('crushes').document(to_name).get()
-        if not crush_snap.exists:
-            return
-        if crush_snap.data().get('to') != from_name:
-            return
-
-        from_code = db.collection('sitecodes').document(from_name).get()
-        to_code = db.collection('sitecodes').document(to_name).get()
-        if not from_code.exists or not to_code.exists:
-            return
-
-        from_data = from_code.to_dict()
-        to_data = to_code.to_dict()
-
-        from_user_id = from_data.get('user_id')
-        to_user_id = to_data.get('user_id')
-        from_username = from_data.get('telegram_username', '')
-        to_username = to_data.get('telegram_username', '')
-
-        from_code_doc = db.collection('codes').document(from_user_id).get() if from_user_id else None
-        to_code_doc = db.collection('codes').document(to_user_id).get() if to_user_id else None
-
-        from_lang = from_code_doc.to_dict().get('lang', 'en') if from_code_doc and from_code_doc.exists else 'en'
-        to_lang = to_code_doc.to_dict().get('lang', 'en') if to_code_doc and to_code_doc.exists else 'en'
-
-        if from_user_id:
-            await notify_match(bot, from_user_id, to_name, to_username, from_lang)
-        if to_user_id:
-            await notify_match(bot, to_user_id, from_name, from_username, to_lang)
-
-    except Exception:
-        pass
-
-async def crush_webhook(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Handle /match command triggered by the website via bot API."""
-    if not context.args or len(context.args) < 2:
-        return
-    from_name = context.args[0]
-    to_name = context.args[1]
-    await check_and_notify_match(context.bot, from_name, to_name)
-
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Cancelled.", reply_markup=ReplyKeyboardRemove())
     return ConversationHandler.END
@@ -553,7 +604,7 @@ if __name__ == '__main__':
     t_thread = threading.Thread(target=run_health_server, daemon=True)
     t_thread.start()
 
-    app = Application.builder().token(BOT_TOKEN).build()
+    bot_app = Application.builder().token(BOT_TOKEN).build()
     conv = ConversationHandler(
         entry_points=[CommandHandler('start', start)],
         states={
@@ -564,12 +615,11 @@ if __name__ == '__main__':
         },
         fallbacks=[CommandHandler('cancel', cancel)]
     )
-    app.add_handler(conv)
-    app.add_handler(CommandHandler('approve', approve))
-    app.add_handler(CommandHandler('reject', reject))
-    app.add_handler(CommandHandler('pending', pending_list))
-    app.add_handler(CommandHandler('adminsetup', setup_admin))
-    app.add_handler(CommandHandler('mycode', mycode))
-    app.add_handler(CommandHandler('match', crush_webhook))
+    bot_app.add_handler(conv)
+    bot_app.add_handler(CommandHandler('approve', approve))
+    bot_app.add_handler(CommandHandler('reject', reject))
+    bot_app.add_handler(CommandHandler('pending', pending_list))
+    bot_app.add_handler(CommandHandler('adminsetup', setup_admin))
+    bot_app.add_handler(CommandHandler('mycode', mycode))
     print("Bot is running...")
-    app.run_polling()
+    bot_app.run_polling()
