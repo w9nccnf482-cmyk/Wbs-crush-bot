@@ -5,9 +5,8 @@ import json
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import firebase_admin
-from firebase_admin import credentials, firestore
-from google.cloud import firestore as google_firestore
-from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove
+from firebase_admin import credentials, firestore, firestore as fs
+from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
@@ -22,33 +21,72 @@ CHOOSE_LANG, SHOW_DISCLAIMER, ASK_NAME, ASK_GENDER = range(4)
 
 TEXTS = {
     "en": {
-        "welcome": "Welcome to WBS CRUSH!\n\nPlease read the disclaimer before continuing:",
+        "welcome": "👋 Welcome to WBS CRUSH!\n\nBefore continuing, please read the following carefully:",
         "disclaimer": (
-            "DISCLAIMER\n\n"
-            "This is an anonymous platform for fun.\n"
-            "- Be respectful\n"
-            "- Your identity is protected\n"
-             "- Do not use real names in confessions\n"
-            "- Admin can remove inappropriate content\n\n"
-            "Do you agree?"
+            "📋 DISCLAIMER & PRIVACY NOTICE\n\n"
+            "WBS CRUSH is an anonymous fun platform for students.\n\n"
+            "🔒 YOUR PRIVACY:\n"
+            "✅ Everything is fully confidential\n"
+            "✅ No one will know who you have a crush on\n"
+            "✅ The only information visible on the site is your name — only to confirm you are registered\n"
+            "✅ Your crush is never revealed unless it's mutual\n\n"
+            "🛡️ WHY DO WE VERIFY IDENTITIES?\n"
+            "To prevent impersonation. Without verification, anyone could register using someone else's name.\n\n"
+            "📸 FOR FASTER APPROVAL:\n"
+            "Please make sure your Telegram profile has:\n"
+            "• Your real first and last name\n"
+            "• A clear profile photo\n\n"
+            "⚠️ The admin may send you a message to verify your identity. This is only to confirm you are who you say you are.\n\n"
+            "📌 RULES:\n"
+            "• Be respectful\n"
+            "• Do not use real names in confessions\n"
+            "• Admin can remove inappropriate content\n\n"
+            "Do you agree to continue?"
         ),
-        "agree": "I Agree",
-        "disagree": "I Disagree",
-        "ask_name": "Please enter your full name in english as it appears in the college:",
+        "agree": "✅ I Agree",
+        "disagree": "❌ I Disagree",
+        "ask_name": "Please enter your full name in English, exactly as it appears in the college:",
         "ask_gender": "What is your gender?",
         "male": "Male",
         "female": "Female",
-        "submitted": "Request submitted!\n\nName: {name}\nGender: {gender}\n\nWait for admin approval. You will receive your code soon.",
-        "already": "Already registered!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:\n"
-    "https://wbscrush.netlify.app\n\n"
-    "👉 You can also use the 'Website' button below.\n\n"
-    "⚠️ Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.",
-        "approved": "Approved!\n\nName: {name}\nCode: {code}\n\ngo to our website to find your crush:\n"
-    "https://wbscrush.netlify.app\n\n"
-    "👉 You can also use the 'Website' button below.\n\n"
-    "⚠️ Pay close attention to CAPITAL and lower-case letters in your name. You must enter it exactly as it appears here.",
-        "rejected": "Sorry, your request was not approved.",
-        "disagreed": "You must agree to the disclaimer to use this service.",
+        "submitted": (
+            "✅ Request submitted!\n\n"
+            "Name: {name}\n"
+            "Gender: {gender}\n\n"
+            "⏳ Please wait for admin approval.\n"
+            "You will receive your code as soon as it's confirmed.\n\n"
+            "💡 Tip: Make sure your Telegram profile has your real name and photo for faster approval."
+        ),
+        "already": (
+            "✅ You are already registered!\n\n"
+            "Name: {name}\n"
+            "Code: {code}\n\n"
+            "👉 Go to the website to find your crush:\n"
+            "https://wbscrush.netlify.app\n\n"
+            "⚠️ Enter your name EXACTLY as shown above (capital letters matter)."
+        ),
+        "approved": (
+            "🎉 You have been approved!\n\n"
+            "Name: {name}\n"
+            "Code: {code}\n\n"
+            "👉 Go to the website now:\n"
+            "https://wbscrush.netlify.app\n\n"
+            "⚠️ Enter your name EXACTLY as shown above (capital letters matter).\n\n"
+            "🔒 Your identity is fully protected. Have fun!"
+        ),
+        "match_notify": (
+            "💞 IT'S A MATCH!\n\n"
+            "You and {other_name} have a crush on each other!\n\n"
+            "Their Telegram: @{other_username}\n\n"
+            "🎉 Good luck! 💌"
+        ),
+        "match_no_username": (
+            "💞 IT'S A MATCH!\n\n"
+            "You and {other_name} have a crush on each other!\n\n"
+            "🎉 Good luck! 💌"
+        ),
+        "rejected": "❌ Sorry, your request was not approved.",
+        "disagreed": "You must agree to continue. You can restart anytime with /start",
         "access_denied": "Access denied.",
         "no_pending": "No pending requests.",
         "not_found": "Request not found.",
@@ -57,33 +95,72 @@ TEXTS = {
         "not_registered": "Not registered yet. Use /start",
     },
     "de": {
-        "welcome": "Willkommen bei WBS CRUSH!\n\nBitte lese den Haftungsausschluss, bevor du fortfährst:",
+        "welcome": "👋 Willkommen bei WBS CRUSH!\n\nBitte lies folgendes sorgfältig durch:",
         "disclaimer": (
-            "HAFTUNGSAUSSCHLUSS\n\n"
-            "Dies ist eine anonyme Plattform zum Spaß.\n"
-            "- Sei respektvoll\n"
-            "- Deine Identität ist geschützt\n"
-             "- Verwende keine echten Namen in Geständnissen\n"
-            "- Admin kann unangemessene Inhalte entfernen\n\n"
+            "📋 HAFTUNGSAUSSCHLUSS & DATENSCHUTZ\n\n"
+            "WBS CRUSH ist eine anonyme Spaßplattform für Studierende.\n\n"
+            "🔒 DEINE PRIVATSPHÄRE:\n"
+            "✅ Alles ist vollständig vertraulich\n"
+            "✅ Niemand erfährt, auf wen du einen Crush hast\n"
+            "✅ Das Einzige, was auf der Website sichtbar ist, ist dein Name — nur zur Bestätigung, dass du registriert bist\n"
+            "✅ Dein Crush wird nie verraten, außer es ist gegenseitig\n\n"
+            "🛡️ WARUM VERIFIZIEREN WIR IDENTITÄTEN?\n"
+            "Um Identitätsdiebstahl zu verhindern. Ohne Verifizierung könnte jeder unter fremdem Namen registrieren.\n\n"
+            "📸 FÜR SCHNELLERE GENEHMIGUNG:\n"
+            "Bitte stelle sicher, dass dein Telegram-Profil enthält:\n"
+            "• Deinen echten Vor- und Nachnamen\n"
+            "• Ein klares Profilfoto\n\n"
+            "⚠️ Der Admin kann dir eine Nachricht schicken, um deine Identität zu bestätigen.\n\n"
+            "📌 REGELN:\n"
+            "• Sei respektvoll\n"
+            "• Verwende keine echten Namen in Geständnissen\n"
+            "• Admin kann unangemessene Inhalte entfernen\n\n"
             "Bist du einverstanden?"
         ),
-        "agree": "Zustimmen",
-        "disagree": "Ablehnen",
-        "ask_name": "Bitte gib deinen vollständigen Namen auf english ein, wie er in der Hochschule erscheint:",
+        "agree": "✅ Zustimmen",
+        "disagree": "❌ Ablehnen",
+        "ask_name": "Bitte gib deinen vollständigen Namen auf Englisch ein, genau wie er in der Hochschule erscheint:",
         "ask_gender": "Was ist dein Geschlecht?",
         "male": "Männlich",
         "female": "Weiblich",
-        "submitted": "Anfrage eingereicht!\n\nName: {name}\nGeschlecht: {gender}\n\nWarte auf die Genehmigung des Admins.",
-        "already": "Bereits registriert!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:\n"
-    "https://wbscrush.netlify.app\n\n"
-    "👉 Sie können auch den 'Website'-Button unten verwenden.\n\n"
-    "⚠️ Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.",
-        "approved": "Genehmigt!\n\nName: {name}\nCode: {code}\n\nGehen Sie jetzt auf unsere Website, um Ihren Schwarm zu finden:\n"
-    "https://wbscrush.netlify.app\n\n"
-    "👉 Sie können auch den 'Website'-Button unten verwenden.\n\n"
-    "⚠️ Achten Sie genau auf GROSS- und Kleinschreibung in Ihrem Namen. Sie müssen ihn genau so eingeben, wie er hier erscheint.",
-        "rejected": "Leider wurde deine Anfrage nicht genehmigt.",
-        "disagreed": "Du musst dem Haftungsausschluss zustimmen.",
+        "submitted": (
+            "✅ Anfrage eingereicht!\n\n"
+            "Name: {name}\n"
+            "Geschlecht: {gender}\n\n"
+            "⏳ Warte auf die Genehmigung des Admins.\n"
+            "Du erhältst deinen Code sobald er bestätigt wurde.\n\n"
+            "💡 Tipp: Stelle sicher, dass dein Telegram-Profil deinen echten Namen und ein Foto hat."
+        ),
+        "already": (
+            "✅ Du bist bereits registriert!\n\n"
+            "Name: {name}\n"
+            "Code: {code}\n\n"
+            "👉 Geh auf die Website:\n"
+            "https://wbscrush.netlify.app\n\n"
+            "⚠️ Gib deinen Namen GENAU so ein wie oben angegeben (Groß-/Kleinschreibung beachten)."
+        ),
+        "approved": (
+            "🎉 Du wurdest genehmigt!\n\n"
+            "Name: {name}\n"
+            "Code: {code}\n\n"
+            "👉 Geh jetzt auf die Website:\n"
+            "https://wbscrush.netlify.app\n\n"
+            "⚠️ Gib deinen Namen GENAU so ein wie oben angegeben.\n\n"
+            "🔒 Deine Identität ist vollständig geschützt. Viel Spaß!"
+        ),
+        "match_notify": (
+            "💞 ES IST EIN MATCH!\n\n"
+            "Du und {other_name} haben gegenseitig einen Crush aufeinander!\n\n"
+            "Ihr Telegram: @{other_username}\n\n"
+            "🎉 Viel Glück! 💌"
+        ),
+        "match_no_username": (
+            "💞 ES IST EIN MATCH!\n\n"
+            "Du und {other_name} haben gegenseitig einen Crush aufeinander!\n\n"
+            "🎉 Viel Glück! 💌"
+        ),
+        "rejected": "❌ Leider wurde deine Anfrage nicht genehmigt.",
+        "disagreed": "Du musst zustimmen. Du kannst jederzeit neu starten mit /start",
         "access_denied": "Zugriff verweigert.",
         "no_pending": "Keine ausstehenden Anfragen.",
         "not_found": "Anfrage nicht gefunden.",
@@ -92,39 +169,78 @@ TEXTS = {
         "not_registered": "Noch nicht registriert. Benutze /start",
     },
     "fa": {
-        "welcome": "به WBS CRUSH خوش آمدید!\n\nقبل از ادامه، قوانین را بخوانید:",
+        "welcome": "👋 به WBS CRUSH خوش آمدید!\n\nقبل از ادامه، لطفاً موارد زیر را با دقت بخوانید:",
         "disclaimer": (
-            "قوانین\n\n"
-            "این یک پلتفرم ناشناس برای سرگرمی است.\n"
-            "- محترمانه رفتار کنید\n"
-            "- هویت شما محفوظ است\n"
-            "- از اسم واقعی در اعترافات استفاده نکنید\n"
-            "- ادمین می‌تواند محتوای نامناسب را حذف کند\n\n"
+            "📋 قوانین و حریم خصوصی\n\n"
+            "WBS CRUSH یک پلتفرم ناشناس و سرگرم‌کننده برای دانشجویان است.\n\n"
+            "🔒 حریم خصوصی شما:\n"
+            "✅ همه چیز کاملاً محرمانه است\n"
+            "✅ هیچ‌کس نمی‌فهمد شما روی چه کسی کراش دارید\n"
+            "✅ تنها اطلاعاتی که در سایت نمایش داده می‌شود اسم شماست — فقط برای اثبات ثبت‌نام\n"
+            "✅ کراش شما هرگز فاش نمی‌شود مگر اینکه دوطرفه باشد\n\n"
+            "🛡️ چرا هویت‌سنجی لازم است؟\n"
+            "برای جلوگیری از جعل هویت. بدون تأیید، هر کسی می‌تواند با اسم دیگران ثبت‌نام کند.\n\n"
+            "📸 برای تأیید سریع‌تر:\n"
+            "لطفاً مطمئن شوید پروفایل تلگرامتان دارای موارد زیر است:\n"
+            "• نام و نام خانوادگی واقعی\n"
+            "• عکس پروفایل واضح\n\n"
+            "⚠️ ممکن است ادمین برای اثبات هویت با شما تماس بگیرد. این فقط برای اطمینان از هویت شماست.\n\n"
+            "📌 قوانین:\n"
+            "• محترمانه رفتار کنید\n"
+            "• از اسم واقعی در اعترافات استفاده نکنید\n"
+            "• ادمین می‌تواند محتوای نامناسب را حذف کند\n\n"
             "آیا موافقید؟"
         ),
-        "agree": "موافقم",
-        "disagree": "مخالفم",
-        "ask_name": "لطفاً اسم کاملت رو به انگلیسی همونطور که توی کالج هست بنویس:",
+        "agree": "✅ موافقم",
+        "disagree": "❌ مخالفم",
+        "ask_name": "لطفاً اسم کامل خود را به انگلیسی، دقیقاً همان‌طور که در کالج ثبت شده وارد کنید:",
         "ask_gender": "جنسیت شما چیست؟",
         "male": "پسر",
         "female": "دختر",
-        "submitted": "درخواست ثبت شد!\n\nاسم: {name}\nجنسیت: {gender}\n\nمنتظر تأیید ادمین باش. کدت بهت ارسال میشه.",
-        "already": "قبلاً ثبت‌نام کردی!\n\nاسم: {name}\nکد: {code}\n\nاکنون برای پیدا کردن کراش خود به وب‌سایت بروید:\n"
-    "https://wbscrush.netlify.app\n\n"
-    "👉همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.\n\n"
-    "⚠️ به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.",
-        "approved": "تأیید شدی!\n\nاسم: {name}\nکد: {code}\n\nاکنون برای پیدا کردن کراش خود به وب‌سایت بروید:\n"
-    "https://wbscrush.netlify.app\n\n"
-    "👉 همچنین می‌توانید از دکمه 'Website' در پایین استفاده کنید.\n\n"
-    "⚠️ به حروف بزرگ و کوچک در نام خود دقت کنید. باید آن را دقیقاً همان‌طور که اینجا نوشته شده است وارد کنید.",
-        "rejected": "متأسفانه درخواستت تأیید نشد.",
-        "disagreed": "باید با قوانین موافقت کنی.",
+        "submitted": (
+            "✅ درخواست ثبت شد!\n\n"
+            "اسم: {name}\n"
+            "جنسیت: {gender}\n\n"
+            "⏳ لطفاً منتظر تأیید ادمین باشید.\n"
+            "به محض تأیید، کد شما ارسال می‌شود.\n\n"
+            "💡 نکته: مطمئن شوید پروفایل تلگرامتان نام واقعی و عکس دارد تا تأیید سریع‌تر انجام شود."
+        ),
+        "already": (
+            "✅ قبلاً ثبت‌نام کرده‌اید!\n\n"
+            "اسم: {name}\n"
+            "کد: {code}\n\n"
+            "👉 برای پیدا کردن کراشتان به سایت بروید:\n"
+            "https://wbscrush.netlify.app\n\n"
+            "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید (حروف بزرگ و کوچک مهم است)."
+        ),
+        "approved": (
+            "🎉 تأیید شدید!\n\n"
+            "اسم: {name}\n"
+            "کد: {code}\n\n"
+            "👉 اکنون به سایت بروید:\n"
+            "https://wbscrush.netlify.app\n\n"
+            "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید.\n\n"
+            "🔒 هویت شما کاملاً محفوظ است. خوش بگذرد!"
+        ),
+        "match_notify": (
+            "💞 مچ شدید!\n\n"
+            "شما و {other_name} روی هم کراش دارید!\n\n"
+            "تلگرام طرف مقابل: @{other_username}\n\n"
+            "🎉 موفق باشید! 💌"
+        ),
+        "match_no_username": (
+            "💞 مچ شدید!\n\n"
+            "شما و {other_name} روی هم کراش دارید!\n\n"
+            "🎉 موفق باشید! 💌"
+        ),
+        "rejected": "❌ متأسفانه درخواست شما تأیید نشد.",
+        "disagreed": "باید موافقت کنید. هر زمان می‌توانید با /start دوباره شروع کنید.",
         "access_denied": "دسترسی ندارید.",
         "no_pending": "درخواست در انتظار وجود ندارد.",
         "not_found": "درخواست پیدا نشد.",
         "admin_set": "شما ادمین شدید!",
         "admin_exists": "ادمین قبلاً تنظیم شده.",
-        "not_registered": "هنوز ثبت‌نام نکردی. /start بزن",
+        "not_registered": "هنوز ثبت‌نام نکرده‌اید. از /start استفاده کنید.",
     }
 }
 
@@ -159,14 +275,19 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         data = existing.to_dict()
         lang = data.get('lang', 'en')
         context.user_data['lang'] = lang
+        keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("🌐 Website", url="https://wbscrush.netlify.app")]])
         await update.message.reply_text(
-            TEXTS[lang]['already'].format(name=data['name'], code=data['code'])
+            TEXTS[lang]['already'].format(name=data['name'], code=data['code']),
+            reply_markup=keyboard
         )
         return ConversationHandler.END
 
     keyboard = [["English", "Deutsch", "فارسی"]]
     reply_markup = ReplyKeyboardMarkup(keyboard, one_time_keyboard=True, resize_keyboard=True)
-    await update.message.reply_text("Please choose your language:\nSprache wählen:\nزبان را انتخاب کنید:", reply_markup=reply_markup)
+    await update.message.reply_text(
+        "Please choose your language:\nSprache wählen:\nزبان را انتخاب کنید:",
+        reply_markup=reply_markup
+    )
     return CHOOSE_LANG
 
 async def choose_lang(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -216,9 +337,10 @@ async def ask_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
     existing = db.collection('codes').document(user_id).get()
     if existing.exists:
         data = existing.to_dict()
+        keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("🌐 Website", url="https://wbscrush.netlify.app")]])
         await update.message.reply_text(
             TEXTS[lang]['already'].format(name=data['name'], code=data['code']),
-            reply_markup=ReplyKeyboardRemove()
+            reply_markup=keyboard
         )
         return ConversationHandler.END
 
@@ -228,6 +350,7 @@ async def ask_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
         'lang': lang,
         'user_id': user_id,
         'telegram_username': update.effective_user.username or '',
+        'telegram_id': user_id,
     })
 
     await update.message.reply_text(
@@ -239,11 +362,19 @@ async def ask_gender(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if admin_doc.exists:
         admin_id = admin_doc.to_dict().get('chat_id')
         if admin_id:
+            username = update.effective_user.username or 'none'
             await context.bot.send_message(
                 chat_id=admin_id,
-                text="New request:\n\nName: " + name + "\nGender: " + gender + "\nID: " + user_id + "\nUsername: @" + (update.effective_user.username or 'none') + "\n\nApprove: /approve " + user_id + "\nReject: /reject " + user_id
+                text=(
+                    f"📬 New registration request:\n\n"
+                    f"Name: {name}\n"
+                    f"Gender: {gender}\n"
+                    f"ID: {user_id}\n"
+                    f"Username: @{username}\n\n"
+                    f"Approve: /approve {user_id}\n"
+                    f"Reject: /reject {user_id}"
+                )
             )
-
     return ConversationHandler.END
 
 async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -269,29 +400,28 @@ async def approve(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang = data.get('lang', 'en')
     code = gen_code()
 
-    # 1. Save user code
     db.collection('codes').document(target_id).set({
-        'name': name, 'code': code, 'gender': gender, 'lang': lang, 'user_id': target_id
+        'name': name, 'code': code, 'gender': gender,
+        'lang': lang, 'user_id': target_id,
+        'telegram_username': data.get('telegram_username', ''),
     })
-    
-    # 2. Save site data with name field
     db.collection('sitecodes').document(name).set({
-        'code': code, 'gender': gender, 'user_id': target_id, 'name': name
+        'code': code, 'gender': gender,
+        'user_id': target_id, 'name': name,
+        'telegram_username': data.get('telegram_username', ''),
     })
-    
-    # 3. Add name to config/names list automatically
-    db.collection('config').document('names').set({
-        'list': google_firestore.ArrayUnion([name])
-    }, merge=True)
-
-    # 4. Cleanup pending
+    db.collection('config').document('names').set(
+        {'list': fs.ArrayUnion([name])}, merge=True
+    )
     db.collection('pending').document(target_id).delete()
 
+    keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("🌐 Website", url="https://wbscrush.netlify.app")]])
     await context.bot.send_message(
         chat_id=int(target_id),
-        text=TEXTS[lang]['approved'].format(name=name, code=code)
+        text=TEXTS[lang]['approved'].format(name=name, code=code),
+        reply_markup=keyboard
     )
-    await update.message.reply_text(f"{name} approved and added to site list.")
+    await update.message.reply_text(f"✅ {name} approved and added to site list.")
 
 async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id_str = str(update.effective_user.id)
@@ -314,7 +444,7 @@ async def reject(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang = data.get('lang', 'en')
     db.collection('pending').document(target_id).delete()
     await context.bot.send_message(chat_id=int(target_id), text=TEXTS[lang]['rejected'])
-    await update.message.reply_text(data['name'] + " rejected.")
+    await update.message.reply_text(f"❌ {data['name']} rejected.")
 
 async def pending_list(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id_str = str(update.effective_user.id)
@@ -328,10 +458,10 @@ async def pending_list(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("No pending requests.")
         return
 
-    text = "Pending requests:\n\n"
+    text = "📬 Pending requests:\n\n"
     for p in pendings:
         d = p.to_dict()
-        text += "- " + d['name'] + " (" + d.get('gender','?') + ") ID: " + d['user_id'] + "\n  /approve " + d['user_id'] + "\n\n"
+        text += f"• {d['name']} ({d.get('gender','?')}) @{d.get('telegram_username','—')}\n  /approve {d['user_id']}\n  /reject {d['user_id']}\n\n"
     await update.message.reply_text(text)
 
 async def setup_admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -341,7 +471,7 @@ async def setup_admin(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("Admin already set.")
         return
     db.collection('config').document('admin').set({'chat_id': user_id_str})
-    await update.message.reply_text("You are now the admin!")
+    await update.message.reply_text("✅ You are now the admin!")
 
 async def mycode(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id_str = str(update.effective_user.id)
@@ -349,9 +479,71 @@ async def mycode(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if doc.exists:
         d = doc.to_dict()
         lang = d.get('lang', 'en')
-        await update.message.reply_text(TEXTS[lang]['already'].format(name=d['name'], code=d['code']))
+        keyboard = InlineKeyboardMarkup([[InlineKeyboardButton("🌐 Website", url="https://wbscrush.netlify.app")]])
+        await update.message.reply_text(
+            TEXTS[lang]['already'].format(name=d['name'], code=d['code']),
+            reply_markup=keyboard
+        )
     else:
         await update.message.reply_text("Not registered yet. Use /start")
+
+async def notify_match(bot, user_id, other_name, other_username, user_lang):
+    """Send match notification to a user."""
+    try:
+        if other_username:
+            msg = TEXTS[user_lang]['match_notify'].format(
+                other_name=other_name,
+                other_username=other_username
+            )
+        else:
+            msg = TEXTS[user_lang]['match_no_username'].format(other_name=other_name)
+        await bot.send_message(chat_id=int(user_id), text=msg)
+    except Exception:
+        pass
+
+async def check_and_notify_match(bot, from_name, to_name):
+    """Check if there's a mutual crush and notify both parties."""
+    try:
+        crush_snap = db.collection('crushes').document(to_name).get()
+        if not crush_snap.exists:
+            return
+        if crush_snap.data().get('to') != from_name:
+            return
+
+        from_code = db.collection('sitecodes').document(from_name).get()
+        to_code = db.collection('sitecodes').document(to_name).get()
+        if not from_code.exists or not to_code.exists:
+            return
+
+        from_data = from_code.to_dict()
+        to_data = to_code.to_dict()
+
+        from_user_id = from_data.get('user_id')
+        to_user_id = to_data.get('user_id')
+        from_username = from_data.get('telegram_username', '')
+        to_username = to_data.get('telegram_username', '')
+
+        from_code_doc = db.collection('codes').document(from_user_id).get() if from_user_id else None
+        to_code_doc = db.collection('codes').document(to_user_id).get() if to_user_id else None
+
+        from_lang = from_code_doc.to_dict().get('lang', 'en') if from_code_doc and from_code_doc.exists else 'en'
+        to_lang = to_code_doc.to_dict().get('lang', 'en') if to_code_doc and to_code_doc.exists else 'en'
+
+        if from_user_id:
+            await notify_match(bot, from_user_id, to_name, to_username, from_lang)
+        if to_user_id:
+            await notify_match(bot, to_user_id, from_name, from_username, to_lang)
+
+    except Exception:
+        pass
+
+async def crush_webhook(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Handle /match command triggered by the website via bot API."""
+    if not context.args or len(context.args) < 2:
+        return
+    from_name = context.args[0]
+    to_name = context.args[1]
+    await check_and_notify_match(context.bot, from_name, to_name)
 
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Cancelled.", reply_markup=ReplyKeyboardRemove())
@@ -378,5 +570,6 @@ if __name__ == '__main__':
     app.add_handler(CommandHandler('pending', pending_list))
     app.add_handler(CommandHandler('adminsetup', setup_admin))
     app.add_handler(CommandHandler('mycode', mycode))
+    app.add_handler(CommandHandler('match', crush_webhook))
     print("Bot is running...")
     app.run_polling()
