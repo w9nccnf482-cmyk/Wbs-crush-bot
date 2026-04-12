@@ -4,7 +4,7 @@ import string
 import json
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, quote
 import firebase_admin
 from firebase_admin import credentials, firestore, firestore as fs
 from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKeyboardMarkup, InlineKeyboardButton
@@ -19,10 +19,11 @@ cred = credentials.Certificate(cred_dict)
 firebase_admin.initialize_app(cred)
 db = firestore.client()
 
-# Global bot reference for use in HTTP handler
 bot_app = None
 
 CHOOSE_LANG, SHOW_DISCLAIMER, ASK_NAME, ASK_GENDER = range(4)
+
+MATCH_POEM = "your lips, my lips\napocalypse 🌹"
 
 TEXTS = {
     "en": {
@@ -79,23 +80,33 @@ TEXTS = {
             "⚠️ Enter your name EXACTLY as shown above (capital letters matter).\n\n"
             "🔒 Your identity is fully protected. Have fun!"
         ),
-        "match_notify": (
+        "match_with_username": (
             "💞 IT'S A MATCH!\n\n"
-            "You and {other_name} have a crush on each other!\n\n"
-            "Their Telegram: @{other_username}\n\n"
-            "🎉 Good luck! 💌"
+            "{poem}\n\n"
+            "You and {other_name} have a crush on each other.\n"
+            "Cherish this moment — it may never come again.\n"
+            "Value what you have found.\n\n"
+            "Their Telegram: @{other_username}"
         ),
         "match_no_username": (
             "💞 IT'S A MATCH!\n\n"
-            "You and {other_name} have a crush on each other!\n\n"
-            "🎉 Good luck! 💌"
+            "{poem}\n\n"
+            "You and {other_name} have a crush on each other.\n"
+            "Cherish this moment — it may never come again.\n"
+            "Value what you have found."
+        ),
+        "song_received": (
+            "🎵 Someone sent you a song anonymously!\n\n"
+            "🎧 {song_name}\n\n"
+            "Listen on Spotify: {spotify_link}\n"
+            "Or search on YouTube: {youtube_link}"
         ),
         "rejected": "❌ Sorry, your request was not approved.",
         "disagreed": "You must agree to continue. You can restart anytime with /start",
         "access_denied": "Access denied.",
         "no_pending": "No pending requests.",
         "not_found": "Request not found.",
-        "admin_set": "You are now the admin!",
+        "admin_set": "✅ You are now the admin!",
         "admin_exists": "Admin already set.",
         "not_registered": "Not registered yet. Use /start",
     },
@@ -151,23 +162,33 @@ TEXTS = {
             "⚠️ Gib deinen Namen GENAU so ein.\n\n"
             "🔒 Deine Identität ist vollständig geschützt. Viel Spaß!"
         ),
-        "match_notify": (
+        "match_with_username": (
             "💞 ES IST EIN MATCH!\n\n"
-            "Du und {other_name} haben gegenseitig einen Crush aufeinander!\n\n"
-            "Ihr Telegram: @{other_username}\n\n"
-            "🎉 Viel Glück! 💌"
+            "{poem}\n\n"
+            "Du und {other_name} habt gegenseitig einen Crush aufeinander.\n"
+            "Schätze diesen Moment — er kommt vielleicht nie wieder.\n"
+            "Halte fest, was du gefunden hast.\n\n"
+            "Ihr Telegram: @{other_username}"
         ),
         "match_no_username": (
             "💞 ES IST EIN MATCH!\n\n"
-            "Du und {other_name} haben gegenseitig einen Crush aufeinander!\n\n"
-            "🎉 Viel Glück! 💌"
+            "{poem}\n\n"
+            "Du und {other_name} habt gegenseitig einen Crush aufeinander.\n"
+            "Schätze diesen Moment — er kommt vielleicht nie wieder.\n"
+            "Halte fest, was du gefunden hast."
+        ),
+        "song_received": (
+            "🎵 Jemand hat dir anonym ein Lied geschickt!\n\n"
+            "🎧 {song_name}\n\n"
+            "Auf Spotify hören: {spotify_link}\n"
+            "Oder auf YouTube suchen: {youtube_link}"
         ),
         "rejected": "❌ Leider wurde deine Anfrage nicht genehmigt.",
         "disagreed": "Du musst zustimmen. Du kannst jederzeit neu starten mit /start",
         "access_denied": "Zugriff verweigert.",
         "no_pending": "Keine ausstehenden Anfragen.",
         "not_found": "Anfrage nicht gefunden.",
-        "admin_set": "Du bist jetzt der Admin!",
+        "admin_set": "✅ Du bist jetzt der Admin!",
         "admin_exists": "Admin bereits gesetzt.",
         "not_registered": "Noch nicht registriert. Benutze /start",
     },
@@ -223,23 +244,33 @@ TEXTS = {
             "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید.\n\n"
             "🔒 هویت شما کاملاً محفوظ است. خوش بگذرد!"
         ),
-        "match_notify": (
+        "match_with_username": (
             "💞 مچ شدید!\n\n"
-            "شما و {other_name} روی هم کراش دارید!\n\n"
-            "تلگرام طرف مقابل: @{other_username}\n\n"
-            "🎉 موفق باشید! 💌"
+            "{poem}\n\n"
+            "شما و {other_name} روی هم کراش دارید.\n"
+            "قدر این لحظه رو بدونید — شاید دیگه تکرار نشه.\n"
+            "عشقی که پیدا کردید رو ارزشمند بدونید.\n\n"
+            "تلگرام طرف مقابل: @{other_username}"
         ),
         "match_no_username": (
             "💞 مچ شدید!\n\n"
-            "شما و {other_name} روی هم کراش دارید!\n\n"
-            "🎉 موفق باشید! 💌"
+            "{poem}\n\n"
+            "شما و {other_name} روی هم کراش دارید.\n"
+            "قدر این لحظه رو بدونید — شاید دیگه تکرار نشه.\n"
+            "عشقی که پیدا کردید رو ارزشمند بدونید."
+        ),
+        "song_received": (
+            "🎵 یه نفر ناشناس برات یه آهنگ فرستاد!\n\n"
+            "🎧 {song_name}\n\n"
+            "گوش بده در Spotify: {spotify_link}\n"
+            "یا جستجو در YouTube: {youtube_link}"
         ),
         "rejected": "❌ متأسفانه درخواست شما تأیید نشد.",
         "disagreed": "باید موافقت کنید. هر زمان می‌توانید با /start دوباره شروع کنید.",
         "access_denied": "دسترسی ندارید.",
         "no_pending": "درخواست در انتظار وجود ندارد.",
         "not_found": "درخواست پیدا نشد.",
-        "admin_set": "شما ادمین شدید!",
+        "admin_set": "✅ شما ادمین شدید!",
         "admin_exists": "ادمین قبلاً تنظیم شده.",
         "not_registered": "هنوز ثبت‌نام نکرده‌اید. از /start استفاده کنید.",
     }
@@ -257,23 +288,18 @@ def t(context, key, **kwargs):
     return text.format(**kwargs) if kwargs else text
 
 async def send_match_notifications(from_name, to_name):
-    """Send match notifications to both users via Telegram."""
     try:
         from_data = db.collection('sitecodes').document(from_name).get()
         to_data = db.collection('sitecodes').document(to_name).get()
-
         if not from_data.exists or not to_data.exists:
             return
-
         from_d = from_data.to_dict()
         to_d = to_data.to_dict()
-
         from_user_id = from_d.get('user_id')
         to_user_id = to_d.get('user_id')
         from_username = from_d.get('telegram_username', '')
         to_username = to_d.get('telegram_username', '')
 
-        # Get languages
         from_lang = 'en'
         to_lang = 'en'
         if from_user_id:
@@ -289,27 +315,31 @@ async def send_match_notifications(from_name, to_name):
         if not bot_app:
             return
 
-        # Notify from_user about to_user
+        # Notify from_user
         if from_user_id:
             if to_username:
-                msg = TEXTS[from_lang]['match_notify'].format(
-                    other_name=to_name, other_username=to_username
+                msg = TEXTS[from_lang]['match_with_username'].format(
+                    poem=MATCH_POEM, other_name=to_name, other_username=to_username
                 )
             else:
-                msg = TEXTS[from_lang]['match_no_username'].format(other_name=to_name)
+                msg = TEXTS[from_lang]['match_no_username'].format(
+                    poem=MATCH_POEM, other_name=to_name
+                )
             try:
                 await bot_app.bot.send_message(chat_id=int(from_user_id), text=msg)
             except Exception:
                 pass
 
-        # Notify to_user about from_user
+        # Notify to_user
         if to_user_id:
             if from_username:
-                msg = TEXTS[to_lang]['match_notify'].format(
-                    other_name=from_name, other_username=from_username
+                msg = TEXTS[to_lang]['match_with_username'].format(
+                    poem=MATCH_POEM, other_name=from_name, other_username=from_username
                 )
             else:
-                msg = TEXTS[to_lang]['match_no_username'].format(other_name=from_name)
+                msg = TEXTS[to_lang]['match_no_username'].format(
+                    poem=MATCH_POEM, other_name=from_name
+                )
             try:
                 await bot_app.bot.send_message(chat_id=int(to_user_id), text=msg)
             except Exception:
@@ -317,6 +347,43 @@ async def send_match_notifications(from_name, to_name):
 
     except Exception as e:
         print(f"Match notification error: {e}")
+
+async def send_song_notification(to_name, song_name):
+    """Send anonymous song to a user."""
+    try:
+        to_data = db.collection('sitecodes').document(to_name).get()
+        if not to_data.exists:
+            return False
+        to_d = to_data.to_dict()
+        to_user_id = to_d.get('user_id')
+        if not to_user_id:
+            return False
+
+        to_lang = 'en'
+        doc = db.collection('codes').document(to_user_id).get()
+        if doc.exists:
+            to_lang = doc.to_dict().get('lang', 'en')
+
+        encoded = quote(song_name)
+        spotify_link = f"https://open.spotify.com/search/{encoded}"
+        youtube_link = f"https://www.youtube.com/results?search_query={encoded}"
+
+        msg = TEXTS[to_lang]['song_received'].format(
+            song_name=song_name,
+            spotify_link=spotify_link,
+            youtube_link=youtube_link
+        )
+
+        global bot_app
+        if not bot_app:
+            return False
+
+        await bot_app.bot.send_message(chat_id=int(to_user_id), text=msg)
+        return True
+
+    except Exception as e:
+        print(f"Song notification error: {e}")
+        return False
 
 class HealthHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -328,38 +395,67 @@ class HealthHandler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path == '/match':
-            content_length = int(self.headers.get('Content-Length', 0))
-            body = self.rfile.read(content_length)
-            try:
-                data = json.loads(body)
-                secret = data.get('secret', '')
-                from_name = data.get('from_name', '')
-                to_name = data.get('to_name', '')
+        content_length = int(self.headers.get('Content-Length', 0))
+        body = self.rfile.read(content_length)
 
-                if secret != MATCH_SECRET:
-                    self.send_response(403)
+        try:
+            data = json.loads(body)
+        except Exception:
+            self.send_response(400)
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(b'{"error":"invalid json"}')
+            return
+
+        if parsed.path == '/match':
+            if data.get('secret') != MATCH_SECRET:
+                self.send_response(403)
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(b'{"error":"forbidden"}')
+                return
+            from_name = data.get('from_name', '')
+            to_name = data.get('to_name', '')
+            if from_name and to_name:
+                import asyncio
+                loop = asyncio.new_event_loop()
+                loop.run_until_complete(send_match_notifications(from_name, to_name))
+                loop.close()
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Access-Control-Allow-Origin', '*')
+            self.end_headers()
+            self.wfile.write(b'{"status":"sent"}')
+
+        elif parsed.path == '/song':
+            if data.get('secret') != MATCH_SECRET:
+                self.send_response(403)
+                self.send_header('Access-Control-Allow-Origin', '*')
+                self.end_headers()
+                self.wfile.write(b'{"error":"forbidden"}')
+                return
+            to_name = data.get('to_name', '')
+            song_name = data.get('song_name', '')
+            if to_name and song_name:
+                import asyncio
+                loop = asyncio.new_event_loop()
+                result = loop.run_until_complete(send_song_notification(to_name, song_name))
+                loop.close()
+                if result:
+                    self.send_response(200)
                     self.send_header('Access-Control-Allow-Origin', '*')
                     self.end_headers()
-                    self.wfile.write(b'{"error":"forbidden"}')
-                    return
-
-                if from_name and to_name:
-                    import asyncio
-                    loop = asyncio.new_event_loop()
-                    loop.run_until_complete(send_match_notifications(from_name, to_name))
-                    loop.close()
-
-                self.send_response(200)
-                self.send_header('Content-Type', 'application/json')
+                    self.wfile.write(b'{"status":"sent"}')
+                else:
+                    self.send_response(404)
+                    self.send_header('Access-Control-Allow-Origin', '*')
+                    self.end_headers()
+                    self.wfile.write(b'{"error":"user not found"}')
+            else:
+                self.send_response(400)
                 self.send_header('Access-Control-Allow-Origin', '*')
                 self.end_headers()
-                self.wfile.write(b'{"status":"sent"}')
-            except Exception as e:
-                self.send_response(500)
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.end_headers()
-                self.wfile.write(b'{"error":"server error"}')
+                self.wfile.write(b'{"error":"missing fields"}')
         else:
             self.send_response(404)
             self.end_headers()
@@ -418,8 +514,7 @@ async def choose_lang(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def show_disclaimer(update: Update, context: ContextTypes.DEFAULT_TYPE):
     lang = get_lang(context)
-    agree_text = TEXTS[lang]['agree']
-    if update.message.text == agree_text:
+    if update.message.text == TEXTS[lang]['agree']:
         await update.message.reply_text(t(context, 'ask_name'), reply_markup=ReplyKeyboardRemove())
         return ASK_NAME
     else:
