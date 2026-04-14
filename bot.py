@@ -82,18 +82,14 @@ TEXTS = {
         ),
         "match_with_username": (
             "💞 IT'S A MATCH!\n\n"
-            "{poem}\n\n"
-            "You and {other_name} have a crush on each other.\n"
-            "Cherish this moment — it may never come again.\n"
-            "Value what you have found.\n\n"
-            "Their Telegram: @{other_username}"
+            "your lips, my lips\napocalypse\n\n"
+            "قدر این لحظه رو بدونید\n\n"
+            "Telegram ID: @{other_username}"
         ),
         "match_no_username": (
             "💞 IT'S A MATCH!\n\n"
-            "{poem}\n\n"
-            "You and {other_name} have a crush on each other.\n"
-            "Cherish this moment — it may never come again.\n"
-            "Value what you have found."
+            "your lips, my lips\napocalypse\n\n"
+            "قدر این لحظه رو بدونید"
         ),
         "song_received": (
             "🎵 Someone sent you a song anonymously!\n\n"
@@ -164,18 +160,14 @@ TEXTS = {
         ),
         "match_with_username": (
             "💞 ES IST EIN MATCH!\n\n"
-            "{poem}\n\n"
-            "Du und {other_name} habt gegenseitig einen Crush aufeinander.\n"
-            "Schätze diesen Moment — er kommt vielleicht nie wieder.\n"
-            "Halte fest, was du gefunden hast.\n\n"
-            "Ihr Telegram: @{other_username}"
+            "your lips, my lips\napocalypse\n\n"
+            "قدر این لحظه رو بدونید\n\n"
+            "Telegram ID: @{other_username}"
         ),
         "match_no_username": (
             "💞 ES IST EIN MATCH!\n\n"
-            "{poem}\n\n"
-            "Du und {other_name} habt gegenseitig einen Crush aufeinander.\n"
-            "Schätze diesen Moment — er kommt vielleicht nie wieder.\n"
-            "Halte fest, was du gefunden hast."
+            "your lips, my lips\napocalypse\n\n"
+            "قدر این لحظه رو بدونید"
         ),
         "song_received": (
             "🎵 Jemand hat dir anonym ein Lied geschickt!\n\n"
@@ -246,18 +238,14 @@ TEXTS = {
         ),
         "match_with_username": (
             "💞 مچ شدید!\n\n"
-            "{poem}\n\n"
-            "شما و {other_name} روی هم کراش دارید.\n"
-            "قدر این لحظه رو بدونید — شاید دیگه تکرار نشه.\n"
-            "عشقی که پیدا کردید رو ارزشمند بدونید.\n\n"
-            "تلگرام طرف مقابل: @{other_username}"
+            "your lips, my lips\napocalypse\n\n"
+            "قدر این لحظه رو بدونید\n\n"
+            "Telegram ID: @{other_username}"
         ),
         "match_no_username": (
             "💞 مچ شدید!\n\n"
-            "{poem}\n\n"
-            "شما و {other_name} روی هم کراش دارید.\n"
-            "قدر این لحظه رو بدونید — شاید دیگه تکرار نشه.\n"
-            "عشقی که پیدا کردید رو ارزشمند بدونید."
+            "your lips, my lips\napocalypse\n\n"
+            "قدر این لحظه رو بدونید"
         ),
         "song_received": (
             "🎵 یه نفر ناشناس برات یه آهنگ فرستاد!\n\n"
@@ -319,31 +307,27 @@ async def send_match_notifications(from_name, to_name):
         if from_user_id:
             if to_username:
                 msg = TEXTS[from_lang]['match_with_username'].format(
-                    poem=MATCH_POEM, other_name=to_name, other_username=to_username
+                    other_username=to_username
                 )
             else:
-                msg = TEXTS[from_lang]['match_no_username'].format(
-                    poem=MATCH_POEM, other_name=to_name
-                )
+                msg = TEXTS[from_lang]['match_no_username']
             try:
                 await bot_app.bot.send_message(chat_id=int(from_user_id), text=msg)
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"Failed to notify from_user: {e}")
 
         # Notify to_user
         if to_user_id:
             if from_username:
                 msg = TEXTS[to_lang]['match_with_username'].format(
-                    poem=MATCH_POEM, other_name=from_name, other_username=from_username
+                    other_username=from_username
                 )
             else:
-                msg = TEXTS[to_lang]['match_no_username'].format(
-                    poem=MATCH_POEM, other_name=from_name
-                )
+                msg = TEXTS[to_lang]['match_no_username']
             try:
                 await bot_app.bot.send_message(chat_id=int(to_user_id), text=msg)
-            except Exception:
-                pass
+            except Exception as e:
+                print(f"Failed to notify to_user: {e}")
 
     except Exception as e:
         print(f"Match notification error: {e}")
