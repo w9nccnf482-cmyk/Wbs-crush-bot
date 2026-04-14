@@ -691,6 +691,121 @@ async def mycode(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         await update.message.reply_text("Not registered yet. Use /start")
 
+async def broadcast(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Send a message to all registered users."""
+    user_id_str = str(update.effective_user.id)
+    admin_doc = db.collection('config').document('admin').get()
+    if not admin_doc.exists or admin_doc.to_dict().get('chat_id') != user_id_str:
+        await update.message.reply_text("Access denied.")
+        return
+
+    if not context.args:
+        await update.message.reply_text("Usage: /broadcast <message>")
+        return
+
+    message = ' '.join(context.args)
+    users = list(db.collection('codes').stream())
+
+    if not users:
+        await update.message.reply_text("No registered users found.")
+        return
+
+    sent = 0
+    failed = 0
+    for user in users:
+        uid = user.to_dict().get('user_id')
+        if uid:
+            try:
+                await context.bot.send_message(
+                    chat_id=int(uid),
+                    text=f"📢 {message}"
+                )
+                sent += 1
+            except Exception:
+                failed += 1
+
+    await update.message.reply_text(
+        f"✅ Broadcast done!\nSent: {sent}\nFailed: {failed}"
+    )
+
+async def msg_user(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Send a message to a specific user by name."""
+    user_id_str = str(update.effective_user.id)
+    admin_doc = db.collection('config').document('admin').get()
+    if not admin_doc.exists or admin_doc.to_dict().get('chat_id') != user_id_str:
+        await update.message.reply_text("Access denied.")
+        return
+
+    if not context.args or len(context.args) < 2:
+        await update.message.reply_text("Usage: /msg <name> <message>")
+        return
+
+    target_name = context.args[0]
+    message = ' '.join(context.args[1:])
+
+    site_doc = db.collection('sitecodes').document(target_name).get()
+    if not site_doc.exists:
+        await update.message.reply_text(f"User '{target_name}' not found.")
+        return
+
+    target_uid = site_doc.to_dict().get('user_id')
+    if not target_uid:
+        await update.message.reply_text(f"No Telegram ID for '{target_name}'.")
+        return
+
+    try:
+        await context.bot.send_message(
+            chat_id=int(target_uid),
+            text=f"📩 {message}"
+        )
+        await update.message.reply_text(f"✅ Message sent to {target_name}.")
+    except Exception as e:
+        await update.message.reply_text(f"❌ Failed to send: {e}")
+
+async def countdown(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Set site to countdown mode."""
+    user_id_str = str(update.effective_user.id)
+    admin_doc = db.collection('config').document('admin').get()
+    if not admin_doc.exists or admin_doc.to_dict().get('chat_id') != user_id_str:
+        await update.message.reply_text("Access denied.")
+        return
+
+    if not context.args:
+        await update.message.reply_text("Usage: /countdown <hours>\nExample: /countdown 48")
+        return
+
+    try:
+        hours = int(context.args[0])
+    except ValueError:
+        await update.message.reply_text("Please provide a number. Example: /countdown 48")
+        return
+
+    import time
+    launch_ts = int(time.time()) + (hours * 3600)
+
+    db.collection('config').document('launch').set({
+        'mode': 'countdown',
+        'launch_time': launch_ts,
+        'hours': hours
+    })
+
+    await update.message.reply_text(
+        f"✅ Countdown set!\n\n"
+        f"⏳ Site will go live in {hours} hours.\n"
+        f"Use /golive to open the site early."
+    )
+
+async def golive(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Set site to live mode."""
+    user_id_str = str(update.effective_user.id)
+    admin_doc = db.collection('config').document('admin').get()
+    if not admin_doc.exists or admin_doc.to_dict().get('chat_id') != user_id_str:
+        await update.message.reply_text("Access denied.")
+        return
+
+    db.collection('config').document('launch').set({'mode': 'live'})
+    await update.message.reply_text("🚀 Site is now LIVE!")
+
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Cancelled.", reply_markup=ReplyKeyboardRemove())
     return ConversationHandler.END
@@ -716,5 +831,9 @@ if __name__ == '__main__':
     bot_app.add_handler(CommandHandler('pending', pending_list))
     bot_app.add_handler(CommandHandler('adminsetup', setup_admin))
     bot_app.add_handler(CommandHandler('mycode', mycode))
+    bot_app.add_handler(CommandHandler('broadcast', broadcast))
+    bot_app.add_handler(CommandHandler('msg', msg_user))
+    bot_app.add_handler(CommandHandler('countdown', countdown))
+    bot_app.add_handler(CommandHandler('golive', golive))
     print("Bot is running...")
     bot_app.run_polling()
