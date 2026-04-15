@@ -34,18 +34,11 @@ TEXTS = {
             "🔒 YOUR PRIVACY:\n"
             "✅ Everything is fully confidential\n"
             "✅ No one will know who you have a crush on\n"
-            "✅ The only information visible on the site is your name — only to confirm you are registered\n"
             "✅ Your crush is never revealed unless it's mutual\n\n"
             "🛡️ WHY DO WE VERIFY IDENTITIES?\n"
             "To prevent impersonation. Without verification, anyone could register using someone else's name.\n\n"
-            "📸 FOR FASTER APPROVAL:\n"
-            "Please make sure your Telegram profile has:\n"
-            "• Your real first and last name\n"
-            "• A clear profile photo\n\n"
-            "⚠️ The admin may send you a message to verify your identity.\n\n"
             "📌 RULES:\n"
             "• Be respectful — no drama please\n"
-            "• Do not use real names in confessions\n"
             "• Admin can remove inappropriate content\n\n"
             "Do you agree to continue?"
         ),
@@ -60,8 +53,7 @@ TEXTS = {
             "Name: {name}\n"
             "Gender: {gender}\n\n"
             "⏳ Please wait for admin approval.\n"
-            "You will receive your code as soon as it's confirmed.\n\n"
-            "💡 Tip: Make sure your Telegram profile has your real name and photo for faster approval."
+            "You will receive your code as soon as it's confirmed."
         ),
         "already": (
             "✅ You are already registered!\n\n"
@@ -69,7 +61,8 @@ TEXTS = {
             "Code: {code}\n\n"
             "👉 Go to the website to find your crush:\n"
             "https://wbscrush.netlify.app\n\n"
-            "⚠️ Enter your name EXACTLY as shown above (capital letters matter)."
+            "⚠️ Enter your name EXACTLY as shown above (capital letters matter).\n\n"
+            "💬 For support: /support"
         ),
         "approved": (
             "🎉 You have been approved!\n\n"
@@ -78,8 +71,12 @@ TEXTS = {
             "👉 Go to the website now:\n"
             "https://wbscrush.netlify.app\n\n"
             "⚠️ Enter your name EXACTLY as shown above (capital letters matter).\n\n"
-            "🔒 Your identity is fully protected. Have fun!"
+            "💬 For support: /support"
         ),
+        "support_ask": "💬 Write your message and we'll get back to you:",
+        "support_sent": "✅ Your message has been sent to support.",
+        "support_no_admin": "Support is currently unavailable. Try again later.",
+        "support_forward": "📩 Support message from @{username} ({name}):\n\n{message}",
         "match_with_username": (
             "💞 IT'S A MATCH!\n\n"
             "your lips, my lips\napocalypse\n\n"
@@ -114,17 +111,11 @@ TEXTS = {
             "🔒 DEINE PRIVATSPHÄRE:\n"
             "✅ Alles ist vollständig vertraulich\n"
             "✅ Niemand erfährt, auf wen du einen Crush hast\n"
-            "✅ Das Einzige, was auf der Website sichtbar ist, ist dein Name\n"
             "✅ Dein Crush wird nie verraten, außer es ist gegenseitig\n\n"
             "🛡️ WARUM VERIFIZIEREN WIR IDENTITÄTEN?\n"
             "Um Identitätsdiebstahl zu verhindern.\n\n"
-            "📸 FÜR SCHNELLERE GENEHMIGUNG:\n"
-            "• Deinen echten Vor- und Nachnamen\n"
-            "• Ein klares Profilfoto\n\n"
-            "⚠️ Der Admin kann dir eine Nachricht schicken, um deine Identität zu bestätigen.\n\n"
             "📌 REGELN:\n"
             "• Sei respektvoll — kein Drama bitte\n"
-            "• Verwende keine echten Namen in Geständnissen\n"
             "• Admin kann unangemessene Inhalte entfernen\n\n"
             "Bist du einverstanden?"
         ),
@@ -138,8 +129,7 @@ TEXTS = {
             "✅ Anfrage eingereicht!\n\n"
             "Name: {name}\n"
             "Geschlecht: {gender}\n\n"
-            "⏳ Warte auf die Genehmigung des Admins.\n\n"
-            "💡 Tipp: Stelle sicher, dass dein Telegram-Profil deinen echten Namen und ein Foto hat."
+            "⏳ Warte auf die Genehmigung des Admins."
         ),
         "already": (
             "✅ Du bist bereits registriert!\n\n"
@@ -147,7 +137,8 @@ TEXTS = {
             "Code: {code}\n\n"
             "👉 Geh auf die Website:\n"
             "https://wbscrush.netlify.app\n\n"
-            "⚠️ Gib deinen Namen GENAU so ein (Groß-/Kleinschreibung beachten)."
+            "⚠️ Gib deinen Namen GENAU so ein (Groß-/Kleinschreibung beachten).\n\n"
+            "💬 Support: /support"
         ),
         "approved": (
             "🎉 Du wurdest genehmigt!\n\n"
@@ -156,8 +147,12 @@ TEXTS = {
             "👉 Geh jetzt auf die Website:\n"
             "https://wbscrush.netlify.app\n\n"
             "⚠️ Gib deinen Namen GENAU so ein.\n\n"
-            "🔒 Deine Identität ist vollständig geschützt. Viel Spaß!"
+            "💬 Support: /support"
         ),
+        "support_ask": "💬 Schreib deine Nachricht und wir melden uns:",
+        "support_sent": "✅ Deine Nachricht wurde an den Support gesendet.",
+        "support_no_admin": "Support ist derzeit nicht verfügbar.",
+        "support_forward": "📩 Support von @{username} ({name}):\n\n{message}",
         "match_with_username": (
             "💞 ES IST EIN MATCH!\n\n"
             "your lips, my lips\napocalypse\n\n"
@@ -192,17 +187,11 @@ TEXTS = {
             "🔒 حریم خصوصی شما:\n"
             "✅ همه چیز کاملاً محرمانه است\n"
             "✅ هیچ‌کس نمی‌فهمد شما روی چه کسی کراش دارید\n"
-            "✅ تنها اطلاعاتی که در سایت نمایش داده می‌شود اسم شماست\n"
             "✅ کراش شما هرگز فاش نمی‌شود مگر اینکه دوطرفه باشد\n\n"
             "🛡️ چرا هویت‌سنجی لازم است؟\n"
             "برای جلوگیری از جعل هویت.\n\n"
-            "📸 برای تأیید سریع‌تر:\n"
-            "• نام و نام خانوادگی واقعی در پروفایل تلگرام\n"
-            "• عکس پروفایل واضح\n\n"
-            "⚠️ ممکن است ادمین برای اثبات هویت با شما تماس بگیرد.\n\n"
             "📌 قوانین:\n"
             "• محترمانه رفتار کنید — لطفاً دنبال درام نباشید\n"
-            "• از اسم واقعی در اعترافات استفاده نکنید\n"
             "• ادمین می‌تواند محتوای نامناسب را حذف کند\n\n"
             "آیا موافقید؟"
         ),
@@ -216,8 +205,7 @@ TEXTS = {
             "✅ درخواست ثبت شد!\n\n"
             "اسم: {name}\n"
             "جنسیت: {gender}\n\n"
-            "⏳ لطفاً منتظر تأیید ادمین باشید.\n\n"
-            "💡 نکته: مطمئن شوید پروفایل تلگرامتان نام واقعی و عکس دارد."
+            "⏳ لطفاً منتظر تأیید ادمین باشید."
         ),
         "already": (
             "✅ قبلاً ثبت‌نام کرده‌اید!\n\n"
@@ -225,7 +213,8 @@ TEXTS = {
             "کد: {code}\n\n"
             "👉 برای پیدا کردن کراشتان به سایت بروید:\n"
             "https://wbscrush.netlify.app\n\n"
-            "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید."
+            "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید.\n\n"
+            "💬 پشتیبانی: /support"
         ),
         "approved": (
             "🎉 تأیید شدید!\n\n"
@@ -234,8 +223,12 @@ TEXTS = {
             "👉 اکنون به سایت بروید:\n"
             "https://wbscrush.netlify.app\n\n"
             "⚠️ اسم را دقیقاً همان‌طور که بالا نوشته شده وارد کنید.\n\n"
-            "🔒 هویت شما کاملاً محفوظ است. خوش بگذرد!"
+            "💬 پشتیبانی: /support"
         ),
+        "support_ask": "💬 پیامتان را بنویسید، در اسرع وقت پاسخ داده می‌شود:",
+        "support_sent": "✅ پیام شما به پشتیبانی ارسال شد.",
+        "support_no_admin": "پشتیبانی در حال حاضر در دسترس نیست.",
+        "support_forward": "📩 پیام پشتیبانی از @{username} ({name}):\n\n{message}",
         "match_with_username": (
             "💞 مچ شدید!\n\n"
             "your lips, my lips\napocalypse\n\n"
@@ -352,17 +345,55 @@ async def send_song_notification(to_name, song_name):
         spotify_link = f"https://open.spotify.com/search/{encoded}"
         youtube_link = f"https://www.youtube.com/results?search_query={encoded}"
 
-        msg = TEXTS[to_lang]['song_received'].format(
-            song_name=song_name,
-            spotify_link=spotify_link,
-            youtube_link=youtube_link
-        )
-
         global bot_app
         if not bot_app:
             return False
 
-        await bot_app.bot.send_message(chat_id=int(to_user_id), text=msg)
+        # Try iTunes API for artwork and metadata
+        import urllib.request
+        itunes_url = f"https://itunes.apple.com/search?term={encoded}&media=music&limit=1"
+        artwork_url = None
+        display_name = song_name
+        artist_name = None
+        try:
+            with urllib.request.urlopen(itunes_url, timeout=5) as resp:
+                itunes_data = json.loads(resp.read().decode())
+                if itunes_data.get('resultCount', 0) > 0:
+                    result = itunes_data['results'][0]
+                    display_name = result.get('trackName', song_name)
+                    artist_name = result.get('artistName', '')
+                    artwork_url = result.get('artworkUrl100', '').replace('100x100', '600x600')
+        except Exception:
+            pass
+
+        # Build caption
+        if artist_name:
+            caption = TEXTS[to_lang]['song_received'].format(
+                song_name=f"{display_name} — {artist_name}",
+                spotify_link=spotify_link,
+                youtube_link=youtube_link
+            )
+        else:
+            caption = TEXTS[to_lang]['song_received'].format(
+                song_name=display_name,
+                spotify_link=spotify_link,
+                youtube_link=youtube_link
+            )
+
+        # Send with photo if available
+        if artwork_url:
+            try:
+                await bot_app.bot.send_photo(
+                    chat_id=int(to_user_id),
+                    photo=artwork_url,
+                    caption=caption
+                )
+                return True
+            except Exception:
+                pass
+
+        # Fallback to text only
+        await bot_app.bot.send_message(chat_id=int(to_user_id), text=caption)
         return True
 
     except Exception as e:
@@ -790,6 +821,36 @@ async def golive(update: Update, context: ContextTypes.DEFAULT_TYPE):
     db.collection('config').document('launch').set({'mode': 'live'})
     await update.message.reply_text("🚀 Site is now LIVE!")
 
+async def support(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id_str = str(update.effective_user.id)
+    user_doc = db.collection('codes').document(user_id_str).get()
+    lang = 'en'
+    name = update.effective_user.first_name or 'Unknown'
+    if user_doc.exists:
+        lang = user_doc.to_dict().get('lang', 'en')
+        name = user_doc.to_dict().get('name', name)
+
+    if not context.args:
+        await update.message.reply_text(TEXTS[lang]['support_ask'])
+        return
+
+    message = ' '.join(context.args)
+    admin_doc = db.collection('config').document('admin').get()
+    if not admin_doc.exists:
+        await update.message.reply_text(TEXTS[lang]['support_no_admin'])
+        return
+
+    admin_id = admin_doc.to_dict().get('chat_id')
+    username = update.effective_user.username or 'no_username'
+
+    await context.bot.send_message(
+        chat_id=admin_id,
+        text=TEXTS['en']['support_forward'].format(
+            username=username, name=name, message=message
+        )
+    )
+    await update.message.reply_text(TEXTS[lang]['support_sent'])
+
 async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("Cancelled.", reply_markup=ReplyKeyboardRemove())
     return ConversationHandler.END
@@ -819,5 +880,6 @@ if __name__ == '__main__':
     bot_app.add_handler(CommandHandler('msg', msg_user))
     bot_app.add_handler(CommandHandler('countdown', countdown))
     bot_app.add_handler(CommandHandler('golive', golive))
+    bot_app.add_handler(CommandHandler('support', support))
     print("Bot is running...")
     bot_app.run_polling()
