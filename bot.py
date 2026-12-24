@@ -11,7 +11,7 @@ from telegram import Update, ReplyKeyboardMarkup, ReplyKeyboardRemove, InlineKey
 from telegram.ext import Application, CommandHandler, MessageHandler, filters, ContextTypes, ConversationHandler
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
-MATCH_SECRET = os.environ.get("MATCH_SECRET", "wbs_match_2024")
+MATCH_SECRET = os.environ["MATCH_SECRET"]
 
 cred_json = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS_JSON")
 cred_dict = json.loads(cred_json)
